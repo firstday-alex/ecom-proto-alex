@@ -18,7 +18,7 @@ Spec: "Module Preview System — App Spec for Claude Code" (Dec 4, 2026).
 Needs Node.js 22.13+ (uses the built-in `node:sqlite`).
 ```
 npm install
-cp .env.example .env      # fill SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET — never commit .env
+npm run setup             # asks for client ID / secret / team password, writes .env (never committed)
 npm start                 # http://localhost:3000
 npm test
 ```
@@ -44,6 +44,7 @@ does not sign people out unless `SESSION_SECRET` is also rotated. Cost: Render S
 ## Commands
 | | |
 |---|---|
+| `npm run setup` | interactive: writes `.env` (Shopify client ID/secret, team password), values hidden |
 | `npm run inventory` | list the template registry |
 | `npm run inventory -- page.lp-BTS-master` | print a template's section inventory (works offline from the seed) |
 | `npm run inventory -- "<firstday URL>"` | same, resolving the URL (`?view=` names the template directly) |
