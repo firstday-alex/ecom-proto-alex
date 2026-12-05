@@ -60,7 +60,7 @@ export function installAuth(app, env = process.env) {
       app.use((req, res) => (req.path === '/healthz' ? res.send('ok') : res.status(503).send('APP_PASSWORD is not set on the server. The app stays locked until it is.')));
       return cfg;
     }
-    console.warn('APP_PASSWORD not set — login disabled (local development only).');
+    console.warn('No APP_PASSWORD set, so no login screen on this machine (fine for local use).');
     return cfg;
   }
   const attempts = new Map(); // ip → {n, reset}

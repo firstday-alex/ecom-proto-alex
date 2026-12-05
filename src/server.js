@@ -20,4 +20,8 @@ installAuth(app);
 app.use('/api', api);
 app.use('/preview', preview);
 app.use(express.static(path.join(ROOT, 'public')));
-app.listen(config.port, () => console.log(`Module preview on port ${config.port} (Shopify: read-only)`));
+app.listen(config.port, () => {
+  console.log(`\nModule preview is running (Shopify access is read-only).`);
+  console.log(`  Open in your browser:  http://localhost:${config.port}`);
+  console.log(`  Leave this window open while you use it. Press Ctrl+C here to stop.\n`);
+});
