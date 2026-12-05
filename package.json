@@ -15,7 +15,8 @@
     "setup": "node cli/setup.js"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "node-html-parser": "^7.1.0"
   },
   "engines": {
     "node": ">=22.13"

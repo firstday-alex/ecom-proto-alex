@@ -60,3 +60,23 @@ The app refuses to serve in production until `APP_PASSWORD` is set.
 `src/shopify` read-only client, queries (from `seed/shopify-source.md`), URL resolution ·
 `src/harvest` recipes seeder, harvest pipeline, inventory extraction/diff · `src/db` SQLite schema ·
 `src/render` section renderers (one per section type), page composer, preview chrome · `src/auth.js` shared-password gate · `cli/` command-line entry points · `test/` node:test suites.
+
+## Prototyping a page (how it works)
+1. **Start from a live page.** Pick a template and click *Start page from this template*. The app reads the
+   published page once (a public, read-only GET of firstday.com) and takes each template section's real
+   rendered HTML plus the theme's CSS. Theme scripts are removed, so sliders, tabs and accordions show
+   their initial state. Autoplay videos are started by a small, disclosed shim.
+2. **Shape the page.** Reorder (↑↓), omit (✕), repeat (⧉), or add sections from any other loaded page
+   (cross-template). Sections come only from live pages: reuse or omit, never invent.
+3. **Change copy and images.** Click any text or image in the preview and type in the Edit panel. An edit
+   replaces the text inside an existing text node, or swaps an existing image's src. Structure never changes.
+   Every edit records the live copy it was made against. If the live page changes later, the edit is shown
+   as stale and is not applied.
+4. **Read the flags.** Removed footnote/compliance marks, unmarked stats, CTA vs copy conflicts and stale edits
+   are checked on the server. Overflow and line growth are measured in the preview at the current width.
+   Flags are reported, never fixed.
+5. **Save / share.** *Save* keeps a named variant in your browser. Use *⋯ → Download prototype file* to share
+   it, and *Export HTML* for a standalone preview with the "PREVIEW — not live" strip and the section manifest.
+
+The Shopify Admin API (client ID + secret) is optional. It adds exact section names and types from the raw
+template JSON. Without it, names are derived from the section ids.

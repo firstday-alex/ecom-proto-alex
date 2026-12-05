@@ -1,38 +1,88 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Module Preview — First Day</title>
+<title>Page Prototyper — First Day</title>
 <link rel="stylesheet" href="/app.css">
 </head><body>
 <header class="top">
-  <strong>Module Preview</strong><span class="ro">read-only · previews are built from real theme sections only</span>
+  <strong>Page Prototyper</strong><span class="ro">read-only · built only from real theme sections · nothing is published</span>
   <span id="status" class="status"></span><a href="/logout" class="logout">Sign out</a>
 </header>
 <div class="layout">
   <aside class="side">
-    <label class="lbl">Source template</label>
-    <select id="tpl"></select>
-    <div id="tplmeta" class="muted small"></div>
-    <div class="row"><button id="harvestBtn" class="btn small-btn">Load live from Shopify</button></div>
-    <div id="harvestMsg" class="msg"></div>
-    <label class="lbl">Add a page or product</label>
-    <form id="addForm" class="row">
-      <input id="addUrl" placeholder="https://firstday.com/pages/… or /products/…?view=…" required>
-      <button class="btn small-btn" type="submit">Add</button>
-    </form>
-    <div class="muted small">Any firstday.com page/product URL. The template is fetched once (read-only) and cached.</div>
-    <label class="lbl">Sections (page order)</label>
-    <ol id="sections" class="sections"></ol>
+    <section class="card">
+      <label class="lbl">1 · Start from a live page</label>
+      <select id="tpl"></select>
+      <div class="row">
+        <button id="startBtn" class="btn small-btn primary">Start page from this template</button>
+        <button id="refreshLive" class="btn small-btn" title="Re-read the published page (copy/images may have changed)">Refresh live</button>
+      </div>
+      <div id="tplMsg" class="msg"></div>
+      <details class="adv"><summary>Add another page or product</summary>
+        <form id="addForm" class="row">
+          <input id="addUrl" placeholder="https://firstday.com/pages/… or /products/…?view=…" required>
+          <button class="btn small-btn" type="submit">Add</button>
+        </form>
+        <div class="muted small">Reads the published page once (read-only). Its sections become available below and in "Add a section".</div>
+      </details>
+    </section>
+
+    <section class="card">
+      <label class="lbl">2 · Page sections <span id="count" class="muted"></span></label>
+      <ol id="comp" class="comp"></ol>
+      <div id="compEmpty" class="muted small">Start from a template above.</div>
+      <label class="lbl">Add a section (any loaded page)</label>
+      <select id="addTpl"></select>
+      <select id="addSec"></select>
+      <div class="row"><button id="addSecBtn" class="btn small-btn">Add to page</button></div>
+      <div class="muted small">Only real sections that already exist on a live page can be added: reuse or omit, never invent.</div>
+    </section>
   </aside>
+
   <main class="stage">
     <div class="toolbar">
-      <span id="current" class="muted">Pick a section</span>
+      <input id="title" class="title" value="Untitled prototype" aria-label="Prototype name">
+      <label class="chk"><input type="checkbox" id="editMode" checked> Click-to-edit</label>
       <div class="seg" role="group" aria-label="Viewport">
         <button data-w="1440" class="on">Desktop 1440</button><button data-w="430">Mobile 430</button>
       </div>
-      <a id="open" class="btn" target="_blank" rel="noopener">Open in tab</a>
+      <select id="variants" aria-label="Saved variants"><option value="">Saved variants…</option></select>
+      <button id="saveBtn" class="btn">Save</button>
+      <button id="exportBtn" class="btn">Export HTML</button>
+      <details class="more"><summary class="btn">⋯</summary>
+        <div class="menu">
+          <button id="openTab" class="btn">Open in new tab</button>
+          <button id="exportJson" class="btn">Download prototype file (.json)</button>
+          <label class="btn">Open prototype file…<input type="file" id="importJson" accept=".json" hidden></label>
+          <button id="delVariant" class="btn">Delete selected variant</button>
+          <button id="clearAll" class="btn">Clear page</button>
+        </div>
+      </details>
     </div>
-    <div class="frame-wrap"><iframe id="frame" title="Preview"></iframe></div>
+    <div id="frameWrap" class="frame-wrap"><div id="frameBox" class="frame-box"><iframe id="frame" title="Preview"></iframe></div></div>
   </main>
+
+  <aside class="panel">
+    <section class="card" id="editor">
+      <label class="lbl">Edit</label>
+      <div id="edEmpty" class="muted small">Click any text or image in the preview to change it. Layout and modules stay exactly as built; only copy and images change.</div>
+      <div id="edBox" hidden>
+        <div id="edWhere" class="muted small"></div>
+        <div id="edOrigWrap"><div class="lbl2">Live copy</div><div id="edOrig" class="orig"></div></div>
+        <div id="edTextWrap"><div class="lbl2">New copy</div><textarea id="edText" rows="5"></textarea></div>
+        <div id="edImgWrap" hidden><div class="lbl2">New image URL</div><input id="edImg" placeholder="https://cdn.shopify.com/… or https://firstday.com/cdn/shop/files/…"><div id="edImgInfo" class="muted small"></div></div>
+        <div class="row"><button id="edApply" class="btn small-btn primary">Apply</button><button id="edRevert" class="btn small-btn">Revert to live</button></div>
+      </div>
+    </section>
+    <section class="card">
+      <label class="lbl">Flags <span id="flagCount" class="muted"></span></label>
+      <ul id="flags" class="flags"></ul>
+      <div class="muted small">Reported, never auto-fixed. Overflow and line growth are measured at the current width; check both widths.</div>
+    </section>
+    <section class="card">
+      <label class="lbl">Edits <span id="editCount" class="muted"></span></label>
+      <ul id="edits" class="edits"></ul>
+    </section>
+  </aside>
 </div>
 <script src="/app.js"></script>
 </body></html>

@@ -82,3 +82,27 @@ CREATE TABLE IF NOT EXISTS variants (
   created_at  TEXT NOT NULL,
   updated_at  TEXT NOT NULL
 );
+
+-- Live storefront render cache (public, read-only GET of the published page; fetched once, refreshed on request).
+CREATE TABLE IF NOT EXISTS live_pages (
+  template_path TEXT PRIMARY KEY,
+  url           TEXT NOT NULL,
+  fetched_at    TEXT NOT NULL,
+  head_css      TEXT NOT NULL,            -- theme stylesheet links + head <style> blocks
+  html_class    TEXT,
+  body_attrs    TEXT,
+  main_attrs    TEXT,
+  prefix        TEXT,                     -- template--<id>__
+  section_order TEXT NOT NULL,            -- JSON [instance_id] in live page order
+  error         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS live_sections (
+  template_path TEXT NOT NULL,
+  instance_id   TEXT NOT NULL,
+  html          TEXT NOT NULL,            -- cleaned section HTML (scripts removed)
+  css_class     TEXT,                     -- wrapper class (type hint when no admin inventory)
+  scripts_removed INTEGER NOT NULL DEFAULT 0,
+  fetched_at    TEXT NOT NULL,
+  PRIMARY KEY (template_path, instance_id)
+);
