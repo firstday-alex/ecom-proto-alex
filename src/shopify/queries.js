@@ -1,0 +1,56 @@
+// The exact read-only queries from seed/shopify-source.md, parameterised with variables.
+// Each was run against the live store through the Shopify connector (2026-12-05).
+
+export const PAGE_SUFFIX = `query PageSuffix($q: String!) {
+  pages(first: 1, query: $q) { nodes { id title handle templateSuffix } }
+}`;
+
+export const PRODUCT_SUFFIX = `query ProductSuffix($q: String!) {
+  products(first: 1, query: $q) { nodes { id title handle templateSuffix } }
+}`;
+
+// Cheap existence check: filename + byte size, no body. NB: `size` comes back as a String.
+export const THEME_FILE_SIZES = `query ThemeFileSizes($names: [String!]!) {
+  themes(first: 1, roles: [MAIN]) { nodes { id name
+    files(filenames: $names, first: 10) { nodes { filename size } } } }
+}`;
+
+export const THEME_FILE_BODY = `query ThemeFileBody($names: [String!]!) {
+  themes(first: 1, roles: [MAIN]) { nodes { id name
+    files(filenames: $names, first: 1) { nodes { filename size
+      body { ... on OnlineStoreThemeFileBodyText { content } } } } } }
+}`;
+
+const MF_FIELDS = `type value
+  reference {
+    __typename
+    ... on Metaobject { id type fields { key type value
+      reference { __typename
+        ... on MediaImage { id image { url width height } }
+        ... on Video { id preview { image { url width height } } sources { url mimeType width height } } } } }
+    ... on MediaImage { id image { url width height } }
+    ... on Video { id preview { image { url width height } } sources { url mimeType width height } }
+  }`;
+
+export const PAGE_METAFIELD = `query PageMetafield($q: String!, $ns: String!, $key: String!) {
+  pages(first: 1, query: $q) { nodes { handle metafield(namespace: $ns, key: $key) { ${MF_FIELDS} } } }
+}`;
+
+export const PRODUCT_METAFIELD = `query ProductMetafield($q: String!, $ns: String!, $key: String!) {
+  products(first: 1, query: $q) { nodes { handle metafield(namespace: $ns, key: $key) { ${MF_FIELDS} } } }
+}`;
+
+export const MEDIA_NODE = `query MediaNode($id: ID!) {
+  node(id: $id) {
+    __typename
+    ... on MediaImage { id image { url width height } }
+    ... on Video { id sources { url mimeType width height } }
+  }
+}`;
+
+export const FILES_BY_NAME = `query FilesByName($q: String!) {
+  files(first: 10, query: $q) { nodes { __typename id alt
+    ... on MediaImage { image { url width height } }
+    ... on Video { sources { url mimeType width height } }
+    ... on GenericFile { url } } }
+}`;

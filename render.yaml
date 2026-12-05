@@ -1,0 +1,35 @@
+# Render Blueprint — Dashboard → New → Blueprint → pick this repo.
+# Starter plan is required for the persistent disk (SQLite knowledge store survives restarts/deploys).
+services:
+  - type: web
+    name: ecom-proto-alex
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /var/data/preview.db
+      - key: SHOPIFY_SHOP
+        value: first-day-inc.myshopify.com
+      - key: SHOPIFY_API_VERSION
+        value: "2025-10"
+      # Set these three by hand in the Render dashboard (never in this file):
+      - key: SHOPIFY_CLIENT_ID
+        sync: false
+      - key: SHOPIFY_CLIENT_SECRET
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true

@@ -1,0 +1,23 @@
+import express from 'express';
+import path from 'node:path';
+import { config, ROOT } from './config.js';
+import { getDb } from './db/index.js';
+import { recordVerified } from './harvest/verified.js';
+import { seed } from './harvest/seed.js';
+import { installAuth } from './auth.js';
+import { api } from './routes/api.js';
+import { preview } from './routes/preview.js';
+
+const db = getDb();
+if (!db.prepare('SELECT COUNT(*) n FROM templates').get().n) seed();
+recordVerified();
+
+export const app = express();
+app.set('trust proxy', 1); // Render terminates TLS in front of the app
+app.disable('x-powered-by');
+app.get('/healthz', (_req, res) => res.send('ok'));
+installAuth(app);
+app.use('/api', api);
+app.use('/preview', preview);
+app.use(express.static(path.join(ROOT, 'public')));
+app.listen(config.port, () => console.log(`Module preview on port ${config.port} (Shopify: read-only)`));

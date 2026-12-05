@@ -1,0 +1,22 @@
+{
+  "name": "ecom-proto-alex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "First Day module preview system — read-only Shopify theme reader + section previewer",
+  "scripts": {
+    "start": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA src/server.js",
+    "seed": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA cli/seed.js",
+    "inventory": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA cli/inventory.js",
+    "harvest": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA cli/harvest.js",
+    "import": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA cli/import.js",
+    "import-metafield": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA cli/import-metafield.js",
+    "test": "NODE_USE_ENV_PROXY=1 node --disable-warning=ExperimentalWarning --disable-warning=UNDICI-EHPA --test 'test/*.test.js'"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

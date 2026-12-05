@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Module Preview — First Day</title>
+<link rel="stylesheet" href="/app.css">
+</head><body>
+<header class="top">
+  <strong>Module Preview</strong><span class="ro">read-only · previews are built from real theme sections only</span>
+  <span id="status" class="status"></span><a href="/logout" class="logout">Sign out</a>
+</header>
+<div class="layout">
+  <aside class="side">
+    <label class="lbl">Source template</label>
+    <select id="tpl"></select>
+    <div id="tplmeta" class="muted small"></div>
+    <label class="lbl">Sections (page order)</label>
+    <ol id="sections" class="sections"></ol>
+  </aside>
+  <main class="stage">
+    <div class="toolbar">
+      <span id="current" class="muted">Pick a section</span>
+      <div class="seg" role="group" aria-label="Viewport">
+        <button data-w="1440" class="on">Desktop 1440</button><button data-w="430">Mobile 430</button>
+      </div>
+      <a id="open" class="btn" target="_blank" rel="noopener">Open in tab</a>
+    </div>
+    <div class="frame-wrap"><iframe id="frame" title="Preview"></iframe></div>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body></html>
