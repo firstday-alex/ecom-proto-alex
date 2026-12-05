@@ -30,16 +30,19 @@ The app exchanges the client ID/secret for a 24h token and refreshes it itself. 
 On first use the store is seeded from `seed/firstday-recipes.md`; the first preview of a section
 triggers the one-time raw harvest of its template and a read of its content metafields.
 
-## Deploy on Render
-1. Render Dashboard → **New → Blueprint** → connect this repo. `render.yaml` defines a Starter web
-   service with a 1 GB persistent disk at `/var/data` (holds the SQLite store).
+## Deploy on Render (free plan)
+1. Render Dashboard → **New → Blueprint** → connect this repo. `render.yaml` defines a **free** web
+   service — no payment card needed.
 2. When prompted, set `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` and `APP_PASSWORD` (the shared
    team password). `SESSION_SECRET` is generated automatically.
 3. Deploy, open the `onrender.com` URL, sign in with the team password.
 
-The app refuses to serve in production until `APP_PASSWORD` is set. Changing `APP_PASSWORD`
-does not sign people out unless `SESSION_SECRET` is also rotated. Cost: Render Starter
-(~$7/month) + disk — needs pre-approval per First Day policy.
+Free-plan trade-offs: the service sleeps after ~15 min idle (first visit then takes 30–60 s), and
+there is no persistent disk — the SQLite store is rebuilt after each restart, so the first preview
+after a wake-up re-runs the read-only harvest. Upgrade path (persistent store, no sleep, ~$7/month,
+needs pre-approval per First Day policy) is described at the top of `render.yaml`.
+
+The app refuses to serve in production until `APP_PASSWORD` is set.
 
 ## Commands
 | | |

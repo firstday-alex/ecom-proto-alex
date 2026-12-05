@@ -1,30 +1,36 @@
 # Render Blueprint — Dashboard → New → Blueprint → pick this repo.
-# Starter plan is required for the persistent disk (SQLite knowledge store survives restarts/deploys).
+#
+# FREE plan (no card needed): the service sleeps after ~15 min idle (30–60 s to wake) and has no
+# persistent disk, so the SQLite store lives in /tmp and is rebuilt after each restart — the first
+# preview after a wake-up re-runs the read-only harvest automatically.
+#
+# To upgrade later (persistent store, no sleep, ~$7/mo — needs policy approval): set plan: starter,
+# add the disk block below, and set DB_PATH to /var/data/preview.db.
+#   disk:
+#     name: data
+#     mountPath: /var/data
+#     sizeGB: 1
 services:
   - type: web
     name: ecom-proto-alex
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /healthz
     autoDeploy: true
-    disk:
-      name: data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: NODE_ENV
         value: production
       - key: DB_PATH
-        value: /var/data/preview.db
+        value: /tmp/preview.db
       - key: SHOPIFY_SHOP
         value: first-day-inc.myshopify.com
       - key: SHOPIFY_API_VERSION
         value: "2025-10"
-      # Set these three by hand in the Render dashboard (never in this file):
+      # Set these by hand in the Render dashboard when prompted (never in this file):
       - key: SHOPIFY_CLIENT_ID
         sync: false
       - key: SHOPIFY_CLIENT_SECRET
