@@ -10,27 +10,27 @@
 <div class="layout">
   <aside class="side">
     <section class="card">
-      <label class="lbl">1 · Start from a live page</label>
-      <select id="tpl"></select>
-      <div class="row">
-        <button id="startBtn" class="btn small-btn primary">Start page from this template</button>
-        <button id="refreshLive" class="btn small-btn" title="Re-read the published page (copy/images may have changed)">Refresh live</button>
-      </div>
+      <label class="lbl">1 · Choose a page or template</label>
+      <div class="row" style="margin-top:0"><input id="catQ" type="search" placeholder="Search pages & templates… e.g. bts, kids, about"><button id="catRefresh" class="btn small-btn" title="Re-read the theme's template list and the store sitemap">↻</button></div>
+      <div id="catTabs" class="tabs"></div>
+      <ul id="catalog" class="catalog"></ul>
+      <div id="catMeta" class="muted small"></div>
       <div id="tplMsg" class="msg"></div>
-      <details class="adv"><summary>Add another page or product</summary>
+      <details class="adv"><summary>Paste a URL instead</summary>
         <form id="addForm" class="row">
           <input id="addUrl" placeholder="https://firstday.com/pages/… or /products/…?view=…" required>
-          <button class="btn small-btn" type="submit">Add</button>
+          <button class="btn small-btn" type="submit">Open</button>
         </form>
-        <div class="muted small">Reads the published page once (read-only). Its sections become available below and in "Add a section".</div>
       </details>
     </section>
 
     <section class="card">
       <label class="lbl">2 · Page sections <span id="count" class="muted"></span></label>
+      <div id="baseInfo" class="muted small" style="margin-top:0"></div>
+      <div class="row" style="margin-top:4px"><button id="showAll" class="btn small-btn" title="Put back every section of this page, in live order (keeps your edits)">Show all sections in order</button><button id="refreshLive" class="btn small-btn" title="Re-read the published page">Refresh live</button></div>
       <ol id="comp" class="comp"></ol>
-      <div id="compEmpty" class="muted small">Start from a template above.</div>
-      <label class="lbl">Add a section (any loaded page)</label>
+      <div id="compEmpty" class="muted small">Choose a page or template above — every section shows in live order.</div>
+      <label class="lbl">Add a section from any opened page</label>
       <select id="addTpl"></select>
       <select id="addSec"></select>
       <div class="row"><button id="addSecBtn" class="btn small-btn">Add to page</button></div>

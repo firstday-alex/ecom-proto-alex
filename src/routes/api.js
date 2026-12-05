@@ -38,11 +38,31 @@ api.post('/harvest', express.json(), async (req, res) => {
   } catch (e) { res.status(e.name === 'ShopifyNotConfigured' ? 503 : 400).json({ error: e.message }); }
 });
 
-// ---- Live render + page composer (milestone 3) ----
-import { loadLive, liveSectionList, getLivePage, registerFromLive } from '../storefront/live.js';
-import { renderComposition } from '../render/compose.js';
+// ---- Live render + page composer ----
+import { loadLive, liveSectionList, getLivePage, openEntry, basePath } from '../storefront/live.js';
+import { renderComposition, secOf } from '../render/compose.js';
+import { getCatalog, buildCatalog } from '../catalog.js';
 
-// Sections of a template as rendered on the live page, merged with the Admin inventory (names/types) when present.
+// Every previewable template/page (Admin theme template list + public sitemap), cached.
+api.get('/catalog', async (req, res) => {
+  try {
+    let c = getCatalog();
+    if (!c || req.query.refresh) c = await buildCatalog();
+    const loaded = new Set(listLoaded());
+    res.json({ ...c, loaded: [...loaded] });
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+const listLoaded = () => getDb().prepare('SELECT template_path FROM live_pages').all().map((r) => r.template_path);
+
+// Open a catalog entry or any firstday.com URL: read the live page once, return its sections in order.
+api.post('/live/open', express.json(), async (req, res) => {
+  try {
+    const r = await openEntry({ url: String(req.body.url || ''), templatePath: req.body.templatePath || null, force: Boolean(req.body.force) });
+    const page = getLivePage(r.templatePath);
+    res.json({ templatePath: r.templatePath, fetched: r.fetched, fetched_at: page.fetched_at, url: page.url, sections: liveSections(r.templatePath) });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 api.post('/live/load', express.json(), async (req, res) => {
   try {
     const t = String(req.body.template_path || '');
@@ -61,34 +81,22 @@ api.get('/live/sections', (req, res) => {
 function liveSections(t) {
   const page = getLivePage(t);
   const live = new Map(liveSectionList(t).map((s) => [s.instance_id, s]));
-  const inv = getSections(t);
-  const order = JSON.parse(page.section_order);
-  const rows = order.map((id) => {
+  const inv = secOf(t);
+  const rows = JSON.parse(page.section_order).map((id) => {
     const m = inv.find((s) => s.instance_id === id) || {};
     return { instance_id: id, name: m.name || null, type: m.type || null, summary: m.summary || null, live: true, bytes: live.get(id)?.bytes };
   });
-  // Sections in the template that are not on the live page (disabled / hidden).
   for (const m of inv) if (!live.has(m.instance_id)) rows.push({ instance_id: m.instance_id, name: m.name, type: m.type, summary: m.summary, live: false, disabled: Boolean(m.disabled) });
   return rows;
 }
 
-// Register a page/product from its live URL. Uses the Admin API for exact names/types when configured;
-// otherwise (or if that fails) reads the published page only.
+// Back-compat: add by URL.
 api.post('/live/add', express.json(), async (req, res) => {
-  const source = String(req.body.source || '');
-  let adminNote = null;
-  if (hasShopify()) {
-    try { await harvest(source); } catch (e) { adminNote = `Admin API read failed (${e.message}); names/types come from the live page only.`; }
-  } else adminNote = 'Shopify Admin API not configured: section names/types are hints from the live page.';
   try {
-    let templatePath;
-    // Without the Admin API, never guess the template from the handle: the live page's body class says which one it uses.
-    if (hasShopify()) { try { templatePath = (await findTemplate(source)).templatePath; } catch { /* resolved from the live page below */ } }
-    if (templatePath && getTemplate(templatePath)) {
-      if (!getTemplate(templatePath).source_url) return res.status(400).json({ error: `${templatePath} has no live URL.` });
-      await loadLive(templatePath, { force: true });
-    } else templatePath = (await registerFromLive(source)).templatePath;
-    res.json({ templatePath, note: adminNote, sections: liveSections(templatePath) });
+    const r = await openEntry({ url: String(req.body.source || ''), force: true });
+    let note = null;
+    if (hasShopify()) { try { await harvest(basePath(r.templatePath).replace(/^templates\//, '').replace(/\.json$/, '')); } catch (e) { note = `Admin names unavailable (${e.message}).`; } }
+    res.json({ templatePath: r.templatePath, note, sections: liveSections(r.templatePath) });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 

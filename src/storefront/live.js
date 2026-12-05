@@ -3,7 +3,7 @@
 // theme's stylesheets. No Admin API token needed; nothing is ever written to Shopify.
 import { getDb, now, tx } from '../db/index.js';
 import { parseHtml, cleanSection } from './dom.js';
-import { parseSource, templatePath as tplPath } from '../shopify/resolve.js';
+import { templatePath as tplPath } from '../shopify/resolve.js';
 import { getTemplate } from '../harvest/harvest.js';
 
 export const STOREFRONT = (process.env.STOREFRONT_ORIGIN || 'https://firstday.com').replace(/\/$/, '');
@@ -22,8 +22,10 @@ async function getText(url, fetchImpl = fetch) {
 
 /** Parse a full storefront page into head CSS, html/body attributes and template sections in order. */
 export function parseLivePage(html) {
+  // <html>/<head>/<body> are read from the raw markup: storefront pages are not always well-formed enough for the parser to keep them.
   const root = parseHtml(html);
-  const head = root.querySelector('head');
+  const hs = html.search(/<head[\s>]/i), he = html.search(/<\/head>/i);
+  const head = hs !== -1 && he > hs ? parseHtml(html.slice(html.indexOf('>', hs) + 1, he)) : root.querySelector('head');
   const css = [];
   if (head) {
     head.childNodes.forEach((n) => {
@@ -35,7 +37,8 @@ export function parseLivePage(html) {
       } else if (tag === 'style') css.push(n.toString());
     });
   }
-  const htmlEl = root.querySelector('html'), body = root.querySelector('body');
+  const tagAttrs = (name) => { const m = html.match(new RegExp(`<${name}\\b([^>]*)>`, 'i')); return m ? parseHtml(`<div ${m[1]}></div>`).firstChild : null; };
+  const htmlEl = tagAttrs('html'), body = tagAttrs('body');
   const bodyAttrs = attrString(body);
   const sections = [];
   let prefix = null, mainAttrs = '';
@@ -57,7 +60,7 @@ const absolutise = (href) => (href.startsWith('//') ? 'https:' + href : href.sta
 /** kind + suffix from the body class (e.g. "template-page  lp-BTS-master  ab-toggle-pdp"). */
 export function templateFromBodyClass(bodyClass) {
   const parts = bodyClass.split(/\s+/).filter(Boolean);
-  const t = parts.find((p) => /^template-(page|product)$/.test(p));
+  const t = parts.find((p) => /^template-(index|page|product|collection)$/.test(p));
   if (!t) return null;
   const kind = t.slice('template-'.length);
   const next = parts[parts.indexOf(t) + 1];
@@ -96,37 +99,61 @@ export const getLivePage = (templatePath, db = getDb()) => db.prepare('SELECT * 
 export const getLiveSection = (templatePath, id, db = getDb()) => db.prepare('SELECT * FROM live_sections WHERE template_path=? AND instance_id=?').get(templatePath, id);
 export const liveSectionList = (templatePath, db = getDb()) => db.prepare('SELECT instance_id, css_class, scripts_removed, length(html) AS bytes FROM live_sections WHERE template_path=?').all(templatePath);
 
-/**
- * Register a template straight from a live URL (no Admin token needed). The template path comes from
- * ?view= or the page's body class; sections come from the live page. Names/types are filled in later
- * if the raw template is harvested via the Admin API.
- */
-export async function registerFromLive(input, { db = getDb(), fetchImpl } = {}) {
-  const p = parseSource(input);
-  if (!p.handle) throw new Error('Give a firstday.com page or product URL.');
-  const url = new URL(String(input).startsWith('http') ? input : STOREFRONT + (String(input).startsWith('/') ? '' : '/') + input);
-  const pathAndQuery = url.pathname + (url.searchParams.get('view') ? `?view=${url.searchParams.get('view')}` : '');
-  const parsed = parseLivePage(await getText(STOREFRONT + pathAndQuery, fetchImpl));
-  const fromBody = templateFromBodyClass(parsed.bodyClass);
-  const kind = p.kind, suffix = p.suffix ?? fromBody?.suffix ?? null;
-  if (fromBody && fromBody.kind !== kind) throw new Error(`Page reports template kind ${fromBody.kind}, expected ${kind}.`);
-  const path = tplPath(kind, suffix);
-  if (!parsed.sections.length) throw new Error(`No template sections found at ${url}.`);
-  const t = now();
-  tx(db, () => {
-    const exists = db.prepare('SELECT 1 FROM templates WHERE path=?').get(path);
-    if (!exists) {
-      db.prepare(`INSERT INTO templates (path,kind,suffix,source_url,handle,status,seeded_at,notes) VALUES (?,?,?,?,?,'seeded',?,?)`)
-        .run(path, kind, suffix, pathAndQuery, p.handle, t, JSON.stringify({ via: 'live page (body class)', findings: [] }));
-      const ins = db.prepare(`INSERT INTO sections (template_path,instance_id,type,name,order_idx,disabled,summary,source) VALUES (?,?,?,?,?,0,?, 'live')`);
-      parsed.sections.forEach((s, i) => ins.run(path, s.instance_id, typeHint(s.css_class), null, i, 'Discovered on the live page; name/type confirmed only after an Admin API harvest.'));
-    } else if (!getTemplate(path, db).source_url) {
-      db.prepare('UPDATE templates SET source_url=? WHERE path=?').run(pathAndQuery, path);
-    }
-  });
-  storeLive(path, STOREFRONT + pathAndQuery, parsed, db);
-  return { templatePath: path, sections: parsed.sections.length, created: true };
+const KIND_BY_DIR = { pages: 'page', products: 'product', collections: 'collection' };
+/** "/pages/x" → {kind:'page', handle:'x'}; "/" → {kind:'index'}. */
+export function kindFromPath(pathname) {
+  if (pathname === '/' || pathname === '') return { kind: 'index', handle: null };
+  const m = pathname.match(/^\/(pages|products|collections)\/([^/]+)\/?$/);
+  if (!m) throw new Error(`Unsupported URL ${pathname} (expected /, /pages/…, /products/… or /collections/…).`);
+  return { kind: KIND_BY_DIR[m[1]], handle: decodeURIComponent(m[2]) };
 }
+const normUrl = (u) => String(u || '').replace(/^https?:\/\/[^/]+/, '').replace(/\/$/, '') || '/';
+/** The id a template's preview is stored under: the template path, or "path#owner" when the same template is opened on a different page. */
+export const basePath = (id) => String(id).split('#')[0];
+
+/**
+ * Open any storefront URL (optionally with a known template path) for previewing. Reads the published page once
+ * (read-only), registers the template if new, and caches every template section. The template comes from
+ * ?view= or the page's body class, never guessed from the handle.
+ */
+export async function openEntry({ url, templatePath = null, force = false }, { db = getDb(), fetchImpl } = {}) {
+  const u = new URL(url, STOREFRONT + '/');
+  if (u.origin !== new URL(STOREFRONT).origin && !/firstday\.com$/.test(u.hostname)) throw new Error('Only firstday.com URLs can be previewed.');
+  const view = u.searchParams.get('view');
+  const pathQ = (u.pathname.replace(/\/$/, '') || '/') + (view ? `?view=${encodeURIComponent(view)}` : '');
+  const { kind, handle } = kindFromPath(u.pathname);
+  let parsed = null, suffix = view || null;
+  if (!templatePath) {
+    parsed = parseLivePage(await getText(STOREFRONT + pathQ, fetchImpl));
+    const b = templateFromBodyClass(parsed.bodyClass);
+    if (b && b.kind !== kind) throw new Error(`Page reports template kind ${b.kind}, expected ${kind}.`);
+    suffix = view || b?.suffix || null;
+    templatePath = tplPath(kind, suffix);
+  } else {
+    const m = templatePath.match(/^templates\/[a-z_]+(?:\.(.+))?\.json$/); suffix = m?.[1] ?? null;
+  }
+  let id = templatePath;
+  const row = getTemplate(id, db);
+  if (row && row.source_url && normUrl(row.source_url) !== normUrl(pathQ)) id = `${templatePath}#${handle || 'home'}`;
+  if (!getTemplate(id, db)) {
+    db.prepare(`INSERT INTO templates (path,kind,suffix,source_url,handle,status,seeded_at,notes) VALUES (?,?,?,?,?,'seeded',?,?)`)
+      .run(id, kind, suffix, pathQ, handle, now(), JSON.stringify({ via: 'live page', findings: [] }));
+  } else if (!getTemplate(id, db).source_url) db.prepare('UPDATE templates SET source_url=? WHERE path=?').run(pathQ, id);
+  const cached = getLivePage(id, db);
+  if (cached && !force && !parsed && normUrl(cached.url) === normUrl(STOREFRONT + pathQ)) return { templatePath: id, fetched: false };
+  if (!parsed) parsed = parseLivePage(await getText(STOREFRONT + pathQ, fetchImpl));
+  if (!parsed.sections.length) throw new Error(`No template sections found at ${STOREFRONT + pathQ}.`);
+  storeLive(id, STOREFRONT + pathQ, parsed, db);
+  // Section list for templates without an Admin inventory: what the live page shows, in order.
+  if (!db.prepare('SELECT 1 FROM sections WHERE template_path IN (?,?) LIMIT 1').get(id, basePath(id))) {
+    const ins = db.prepare(`INSERT INTO sections (template_path,instance_id,type,name,order_idx,disabled,summary,source) VALUES (?,?,?,?,?,0,?,'live')`);
+    parsed.sections.forEach((s, i) => ins.run(id, s.instance_id, typeHint(s.css_class), null, i, 'Discovered on the live page; name/type confirmed only after an Admin API harvest.'));
+  }
+  return { templatePath: id, fetched: true };
+}
+
+/** Back-compat wrapper: register from a URL. */
+export const registerFromLive = (input, opts) => openEntry({ url: String(input).startsWith('http') || String(input).startsWith('/') ? input : '/' + input }, opts);
 
 /** "shopify-section pdp-v2-two-up-section" → "pdp-v2-two-up?" (a hint only, marked with "?"). */
 export function typeHint(cssClass) {

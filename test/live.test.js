@@ -112,3 +112,41 @@ test('renderComposition: strip + manifest, edits applied, omissions, cross-templ
   const exp = await renderComposition({ items: [{ template_path: 'templates/page.lp-test.json', instance_id: 'hero_AbC123' }] }, { db, mode: 'export' });
   assert.doesNotMatch(exp.html, /mpTextUnits/); // no editor script in exports
 });
+
+import { splitTemplate, adminTemplates } from '../src/catalog.js';
+import { openEntry, kindFromPath } from '../src/storefront/live.js';
+
+test('catalog: theme templates mapped to published owners, stand-in owners flagged', async () => {
+  assert.deepEqual(splitTemplate('templates/page.lp-BTS-master.json'), { kind: 'page', suffix: 'lp-BTS-master' });
+  assert.deepEqual(splitTemplate('templates/index.json'), { kind: 'index', suffix: null });
+  assert.equal(splitTemplate('templates/customers/login.json'), null);
+  assert.equal(splitTemplate('templates/cart.json'), null);
+  const conn = (nodes) => ({ nodes, pageInfo: { hasNextPage: false, endCursor: null } });
+  const fake = async (doc) => {
+    if (/ThemeTemplates/.test(doc)) return { themes: { nodes: [{ files: conn([{ filename: 'templates/page.lp-a.json', size: '10' }, { filename: 'templates/product.view-b.json', size: '20' }, { filename: 'templates/index.hp.json', size: '5' }, { filename: 'templates/cart.json', size: '1' }]) }] } };
+    if (/PagesList/.test(doc)) return { pages: conn([{ handle: 'draft', templateSuffix: 'lp-a', isPublished: false }, { handle: 'live-a', title: 'Live A', templateSuffix: 'lp-a', isPublished: true }, { handle: 'plain', templateSuffix: null, isPublished: true }]) };
+    if (/ProductsList/.test(doc)) return { products: conn([{ handle: 'kids-enrichment-vitamin', title: 'Kids', templateSuffix: 'other', onlineStoreUrl: 'x' }]) };
+    if (/CollectionsList/.test(doc)) return { collections: conn([]) };
+    throw new Error('unexpected ' + doc);
+  };
+  const t = await adminTemplates(fake);
+  assert.equal(t.length, 3);
+  const page = t.find((x) => x.kind === 'page');
+  assert.equal(page.url, '/pages/live-a'); assert.equal(page.ownerMatch, 'exact');   // unpublished owner skipped
+  const prod = t.find((x) => x.kind === 'product');
+  assert.equal(prod.url, '/products/kids-enrichment-vitamin?view=view-b'); assert.equal(prod.ownerMatch, 'stand-in');
+  assert.equal(t.find((x) => x.kind === 'index').url, '/?view=hp');
+});
+
+test('openEntry: template from body class, never the handle; same template on another page gets its own id', async () => {
+  const db = openDb(':memory:');
+  const fetchImpl = async () => ({ ok: true, text: async () => PAGE });
+  assert.deepEqual(kindFromPath('/'), { kind: 'index', handle: null });
+  const a = await openEntry({ url: 'https://firstday.com/pages/one' }, { db, fetchImpl });
+  assert.equal(a.templatePath, 'templates/page.lp-test.json');
+  const b = await openEntry({ url: '/pages/two' }, { db, fetchImpl });
+  assert.equal(b.templatePath, 'templates/page.lp-test.json#two');
+  const again = await openEntry({ url: '/pages/one', templatePath: 'templates/page.lp-test.json' }, { db, fetchImpl: async () => { throw new Error('should use cache'); } });
+  assert.equal(again.fetched, false);
+  await assert.rejects(openEntry({ url: 'https://example.com/pages/x' }, { db, fetchImpl }), /firstday\.com/);
+});

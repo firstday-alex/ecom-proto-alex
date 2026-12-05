@@ -2,14 +2,14 @@
 const $ = (s) => document.querySelector(s);
 const LS_DRAFT = 'mp.draft.v2', LS_VARIANTS = 'mp.variants.v2';
 let W = 1440, comp = readLS(LS_DRAFT) || { title: 'Untitled prototype', items: [] };
-let secCache = {}, serverFlags = [], measured = {}, pick = null, scrollY = 0, applyTimer = null, renderSeq = 0;
+let cat = null, catTab = null, appTpls = [], secCache = {}, serverFlags = [], measured = {}, pick = null, scrollY = 0, applyTimer = null, renderSeq = 0;
 
 function readLS(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
 function saveDraft() { localStorage.setItem(LS_DRAFT, JSON.stringify(comp)); }
 async function j(url, opts) { const r = await fetch(url, opts); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`); return d; }
 const post = (url, body) => j(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const short = (t) => t.replace(/^templates\//, '').replace(/\.json$/, '');
+const short = (t) => { const [p, owner] = String(t).split('#'); const n = p.replace(/^templates\//, '').replace(/\.json$/, ''); return owner ? `${n} (on ${owner})` : n; };
 const human = (id) => id.replace(/_[A-Za-z0-9]{6}$/, '').replace(/[_-]+/g, ' ').replace(/^\d+[a-f0-9]+$/i, 'app section');
 function msg(el, text, kind) { el.textContent = text; el.className = 'msg ' + (kind || ''); }
 
@@ -17,8 +17,11 @@ async function init() {
   const st = await j('/api/status');
   $('#status').textContent = st.shopifyConfigured ? 'Shopify Admin: connected (read-only)' : 'Live pages only (Shopify Admin not configured)';
   await refreshTemplates();
-  $('#startBtn').onclick = () => startFromTemplate($('#tpl').value);
   $('#refreshLive').onclick = refreshLive;
+  $('#showAll').onclick = showAll;
+  $('#catQ').oninput = renderCatalog;
+  $('#catRefresh').onclick = () => loadCatalog(true);
+  loadCatalog(false);
   $('#addForm').onsubmit = addSource;
   $('#addTpl').onchange = fillAddSec;
   $('#addSecBtn').onclick = addSection;
@@ -39,17 +42,83 @@ async function init() {
   window.addEventListener('resize', fit);
   new ResizeObserver(fit).observe($('#frameWrap'));
   fillVariants(); fit();
-  if (comp.items.length) { $('#tpl').value = comp.items[0].template_path; await Promise.all([...new Set(comp.items.map((i) => i.template_path))].map(sections)); update(); }
+  if (comp.items.length) { await Promise.all([...new Set(comp.items.map((i) => i.template_path))].map(sections)); update(); }
   else renderList();
   fillAddSec();
 }
 
 async function refreshTemplates(select) {
-  const tpls = await j('/api/templates');
-  const opts = tpls.map((t) => `<option value="${esc(t.path)}">${esc(short(t.path))}${t.source_url ? '' : ' (no live URL)'}</option>`).join('');
-  $('#tpl').innerHTML = opts; $('#addTpl').innerHTML = opts;
-  const pref = select || (tpls.find((t) => t.path.includes('uniified')) || tpls[0])?.path;
-  if (pref) { $('#tpl').value = pref; $('#addTpl').value = pref; }
+  appTpls = await j('/api/templates');
+  const loaded = new Set(cat?.loaded || []);
+  const opened = appTpls.filter((t) => loaded.has(t.path) || comp.items.some((i) => i.template_path === t.path));
+  const list = opened.length ? opened : appTpls.filter((t) => t.source_url);
+  $('#addTpl').innerHTML = list.map((t) => `<option value="${esc(t.path)}">${esc(short(t.path))}</option>`).join('');
+  const pref = select || comp.items[0]?.template_path;
+  if (pref && list.some((t) => t.path === pref)) $('#addTpl').value = pref;
+}
+
+// ---- catalog: every theme template (Admin API) + every published page (sitemap) ----
+async function loadCatalog(refresh) {
+  $('#catMeta').textContent = refresh ? 'Re-reading the theme template list and sitemap…' : 'Loading the list of pages…';
+  try {
+    cat = await j('/api/catalog' + (refresh ? '?refresh=1' : ''));
+    if (!catTab) catTab = cat.templates.length ? 'templates' : 'pages';
+    $('#catMeta').textContent = `${cat.templates.length ? cat.templates.length + ' theme templates · ' : ''}${cat.pages.length} live pages/products · listed ${cat.fetched_at.slice(0, 16).replace('T', ' ')} UTC` +
+      (cat.templates.length ? '' : ' · Theme template list needs the Shopify Admin connection; showing published pages from the sitemap.') + (cat.errors?.length ? '\n' + cat.errors.join('\n') : '');
+    await refreshTemplates(); renderCatalog();
+  } catch (e) { $('#catMeta').textContent = 'Could not load the page list: ' + e.message; cat = { templates: [], pages: [], loaded: [] }; catTab = 'opened'; renderCatalog(); }
+}
+
+function catEntries(tab) {
+  const loaded = new Set(cat?.loaded || []);
+  if (tab === 'templates') return cat.templates.map((t) => ({ key: 'T' + t.templatePath, title: short(t.templatePath), sub: t.ownerMatch === 'stand-in' ? `no page uses it · shown on ${t.url}` : `${t.url}${t.usedBy > 1 ? ` (+${t.usedBy - 1} more)` : ''}`, warn: t.ownerMatch === 'stand-in', url: t.url, templatePath: t.templatePath, opened: loaded.has(t.templatePath), kind: t.kind }));
+  if (tab === 'opened') return appTpls.filter((t) => t.source_url).map((t) => ({ key: 'A' + t.path, title: short(t.path), sub: t.source_url, url: t.source_url, templatePath: t.path, opened: loaded.has(t.path), kind: t.kind }));
+  const kinds = tab === 'products' ? ['product'] : tab === 'pages' ? ['page', 'index'] : ['collection'];
+  return cat.pages.filter((p) => kinds.includes(p.kind)).map((p) => ({ key: 'P' + p.url, title: p.title || human(p.handle || 'home'), sub: (p.templatePath ? short(p.templatePath) + ' · ' : '') + p.url, url: p.url, templatePath: p.templatePath || null, opened: false, kind: p.kind }));
+}
+
+function renderCatalog() {
+  if (!cat) return;
+  const tabs = [['templates', 'Templates', cat.templates.length], ['pages', 'Pages', cat.pages.filter((p) => p.kind === 'page' || p.kind === 'index').length], ['products', 'Products', cat.pages.filter((p) => p.kind === 'product').length], ['collections', 'Collections', cat.pages.filter((p) => p.kind === 'collection').length], ['opened', 'In app', appTpls.filter((t) => t.source_url).length]].filter(([, , n]) => n);
+  if (!tabs.some(([k]) => k === catTab)) catTab = tabs[0]?.[0];
+  $('#catTabs').innerHTML = tabs.map(([k, l, n]) => `<button data-t="${k}" class="${k === catTab ? 'on' : ''}">${l} ${n}</button>`).join('');
+  $('#catTabs').querySelectorAll('button').forEach((b) => b.onclick = () => { catTab = b.dataset.t; renderCatalog(); });
+  const q = $('#catQ').value.trim().toLowerCase();
+  const words = q.split(/\s+/).filter(Boolean);
+  const rows = (q ? tabs.flatMap(([k]) => catEntries(k)) : catEntries(catTab))
+    .filter((e) => words.every((w) => (e.title + ' ' + e.sub).toLowerCase().includes(w)));
+  const seen = new Set(); const uniq = rows.filter((e) => !seen.has(e.key) && seen.add(e.key));
+  const base = comp.items[0]?.template_path;
+  $('#catalog').innerHTML = uniq.length ? uniq.slice(0, 400).map((e, i) => `<li data-i="${i}" class="${e.templatePath && e.templatePath === base ? 'cur' : ''}"><b>${esc(e.title)}${e.opened ? '<span class="tg">opened</span>' : ''}${e.warn ? '<span class="tg w">stand-in content</span>' : ''}</b><i>${esc(e.sub)}</i></li>`).join('')
+    : `<li class="none">${q ? 'Nothing matches.' : 'Nothing here.'}</li>`;
+  $('#catalog').querySelectorAll('li[data-i]').forEach((li) => li.onclick = () => openEntry(uniq[Number(li.dataset.i)]));
+}
+
+async function openEntry(e) {
+  if (comp.items.some((i) => i.edits?.length) && !confirm('Open this page and replace the current one (and its edits)? Save it as a variant first if you want to keep it.')) return;
+  msg($('#tplMsg'), `Reading ${e.url} (read-only)…`);
+  try {
+    const r = await post('/api/live/open', { url: e.url, templatePath: e.templatePath });
+    secCache[r.templatePath] = { loaded: true, fetched_at: r.fetched_at, url: r.url, sections: r.sections };
+    comp.items = r.sections.filter((s) => s.live).map((s) => ({ template_path: r.templatePath, instance_id: s.instance_id, edits: [] }));
+    comp.title = short(r.templatePath) + ' prototype'; $('#title').value = comp.title;
+    msg($('#tplMsg'), `Showing all ${comp.items.length} sections of ${short(r.templatePath)} in live order.`, 'ok');
+    if (cat && !cat.loaded.includes(r.templatePath)) cat.loaded.push(r.templatePath);
+    closeEditor(); await refreshTemplates(r.templatePath); renderCatalog(); fillAddSec(); update();
+  } catch (err) { msg($('#tplMsg'), 'Could not open: ' + err.message, 'err'); }
+}
+
+/** Put back every live section of the base page, in live order. Edits on sections that stay are kept. */
+async function showAll() {
+  const base = comp.items[0]?.template_path || $('#addTpl').value;
+  if (!base) return;
+  const r = await sections(base);
+  const kept = new Map(comp.items.filter((i) => i.template_path === base).map((i) => [i.instance_id, i.edits || []]));
+  const extras = comp.items.filter((i) => i.template_path !== base);
+  comp.items = r.sections.filter((s) => s.live).map((s) => ({ template_path: base, instance_id: s.instance_id, edits: kept.get(s.instance_id) || [] }));
+  if (extras.length && confirm(`Keep the ${extras.length} section(s) you added from other pages (at the end)?`)) comp.items.push(...extras);
+  msg($('#tplMsg'), `Showing all ${r.sections.filter((s) => s.live).length} sections of ${short(base)} in live order.`, 'ok');
+  closeEditor(); update(); fillAddSec();
 }
 
 async function sections(t, force) {
@@ -61,20 +130,8 @@ async function sections(t, force) {
 const secMeta = (t, id) => secCache[t]?.sections.find((s) => s.instance_id === id) || {};
 const label = (t, id) => { const m = secMeta(t, id); return m.name || human(id); };
 
-async function startFromTemplate(t) {
-  if (comp.items.some((i) => i.edits?.length) && !confirm('Replace the current page (and its edits) with this template? Save it as a variant first if you want to keep it.')) return;
-  msg($('#tplMsg'), 'Reading the published page (read-only)…');
-  try {
-    const r = await sections(t);
-    comp.items = r.sections.filter((s) => s.live).map((s) => ({ template_path: t, instance_id: s.instance_id, edits: [] }));
-    if (!comp.title || comp.title === 'Untitled prototype') { comp.title = short(t) + ' prototype'; $('#title').value = comp.title; }
-    msg($('#tplMsg'), `${comp.items.length} live sections, read ${r.fetched_at.slice(0, 16).replace('T', ' ')} UTC from ${r.url}`, 'ok');
-    closeEditor(); $('#addTpl').value = t; fillAddSec(); update();
-  } catch (e) { msg($('#tplMsg'), 'Could not read the page: ' + e.message, 'err'); }
-}
-
 async function refreshLive() {
-  const t = $('#tpl').value;
+  const t = comp.items[0]?.template_path; if (!t) return;
   msg($('#tplMsg'), 'Re-reading the published page…');
   try { const r = await sections(t, true); msg($('#tplMsg'), `Refreshed: ${r.sections.filter((s) => s.live).length} live sections. Edits whose live copy changed will be flagged, not re-targeted.`, 'ok'); update(); }
   catch (e) { msg($('#tplMsg'), 'Refresh failed: ' + e.message, 'err'); }
@@ -82,15 +139,8 @@ async function refreshLive() {
 
 async function addSource(ev) {
   ev.preventDefault();
-  const url = $('#addUrl').value.trim();
-  msg($('#tplMsg'), 'Reading that page once (read-only)…');
-  try {
-    const r = await post('/api/live/add', { source: url });
-    secCache[r.templatePath] = null;
-    await refreshTemplates(r.templatePath); await sections(r.templatePath);
-    msg($('#tplMsg'), `Added ${short(r.templatePath)}: ${r.sections.filter((s) => s.live).length} live sections.${r.note ? ' ' + r.note : ''}\nClick "Start page from this template", or add its sections to your current page below.`, 'ok');
-    $('#addUrl').value = ''; fillAddSec();
-  } catch (e) { msg($('#tplMsg'), 'Could not add: ' + e.message, 'err'); }
+  const url = $('#addUrl').value.trim(); if (!url) return;
+  await openEntry({ url, templatePath: null }); $('#addUrl').value = '';
 }
 
 async function fillAddSec() {
@@ -113,6 +163,10 @@ function addSection() {
 function renderList(results = []) {
   $('#count').textContent = comp.items.length ? `(${comp.items.length})` : '';
   $('#compEmpty').hidden = comp.items.length > 0;
+  const bt = comp.items[0]?.template_path, bm = bt && secCache[bt];
+  const total = bm ? bm.sections.filter((s) => s.live).length : 0;
+  $('#baseInfo').textContent = bt ? `Based on ${short(bt)}${bm?.url ? ' · ' + bm.url.replace(/^https?:\/\/[^/]+/, '') : ''}${total ? ` · showing ${comp.items.filter((i) => i.template_path === bt).length} of ${total} live sections` : ''}` : '';
+  $('#showAll').hidden = !bt;
   const base = comp.items[0]?.template_path;
   $('#comp').innerHTML = comp.items.map((it, n) => {
     const m = secMeta(it.template_path, it.instance_id), r = results[n];

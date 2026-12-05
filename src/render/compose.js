@@ -3,7 +3,7 @@
 // Structure is never changed: edits replace text inside existing text nodes or swap an existing image's src.
 import { getDb } from '../db/index.js';
 import { getTemplate, getSections } from '../harvest/harvest.js';
-import { loadLive, getLivePage, getLiveSection, STOREFRONT, typeHint } from '../storefront/live.js';
+import { loadLive, getLivePage, getLiveSection, STOREFRONT, typeHint, basePath } from '../storefront/live.js';
 import { applyEdits, ctaTexts, parseHtml, textUnits, WALK_JS } from '../storefront/dom.js';
 import { sectionFlags } from '../flags/index.js';
 import { META_CSS, previewStrip, manifest, unavailable } from './chrome.js';
@@ -37,7 +37,7 @@ export async function renderComposition(comp, { mode = 'app', db = getDb() } = {
   const notes = new Set();
   let scriptsRemoved = 0;
   items.forEach((item, n) => {
-    const meta = getSections(item.template_path, db).find((s) => s.instance_id === item.instance_id) || {};
+    const meta = secOf(item.template_path, db).find((s) => s.instance_id === item.instance_id) || {};
     const name = meta.name || null;
     const type = meta.type || null;
     const base = { n, template_path: item.template_path, instance_id: item.instance_id, name, type };
@@ -72,7 +72,7 @@ export async function renderComposition(comp, { mode = 'app', db = getDb() } = {
   if (baseTpl && pages.get(baseTpl)) {
     for (const id of JSON.parse(pages.get(baseTpl).section_order)) {
       if (!used.has(`${baseTpl}|${id}`)) {
-        const m = getSections(baseTpl, db).find((s) => s.instance_id === id);
+        const m = secOf(baseTpl, db).find((s) => s.instance_id === id);
         omitted.push(`${m?.name || id} — ${id} (from ${baseTpl})`);
       }
     }
@@ -121,6 +121,12 @@ document.querySelectorAll('video[data-fd-autoplay]').forEach(function(v){
   v.addEventListener('playing',function(){ if(host) host.classList.add('is-video-ready'); });
   if(ok){ v.autoplay=true; v.load(); var p=v.play(); if(p&&p.catch) p.catch(function(){}); }
 });})();</script>`;
+
+/** Section inventory for a preview id; "path#owner" ids share the template's Admin inventory when one exists. */
+export function secOf(id, db = getDb()) {
+  const own = getSections(id, db), base = id.includes('#') ? getSections(basePath(id), db) : [];
+  return base.some((s) => s.source === 'raw') ? base : own.length ? own : base;
+}
 
 const clip = (s, n = 70) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 

@@ -54,3 +54,18 @@ export const FILES_BY_NAME = `query FilesByName($q: String!) {
     ... on Video { sources { url mimeType width height } }
     ... on GenericFile { url } } }
 }`;
+
+// Catalog (read-only): every JSON template in the live theme, and which published page/product uses which.
+export const THEME_TEMPLATES = `query ThemeTemplates($after: String) {
+  themes(first: 1, roles: [MAIN]) { nodes { id name files(first: 250, after: $after, filenames: ["templates/*.json"]) {
+    nodes { filename size } pageInfo { hasNextPage endCursor } } } }
+}`;
+export const PAGES_LIST = `query PagesList($after: String) {
+  pages(first: 250, after: $after) { nodes { handle title templateSuffix isPublished } pageInfo { hasNextPage endCursor } }
+}`;
+export const PRODUCTS_LIST = `query ProductsList($after: String) {
+  products(first: 250, after: $after, query: "status:active") { nodes { handle title templateSuffix onlineStoreUrl } pageInfo { hasNextPage endCursor } }
+}`;
+export const COLLECTIONS_LIST = `query CollectionsList($after: String) {
+  collections(first: 250, after: $after) { nodes { handle title templateSuffix } pageInfo { hasNextPage endCursor } }
+}`;

@@ -106,3 +106,10 @@ CREATE TABLE IF NOT EXISTS live_sections (
   fetched_at    TEXT NOT NULL,
   PRIMARY KEY (template_path, instance_id)
 );
+
+CREATE TABLE IF NOT EXISTS catalog (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  json       TEXT NOT NULL,
+  fetched_at TEXT NOT NULL,
+  sources    TEXT NOT NULL                -- e.g. "admin+sitemap" or "sitemap"
+);
