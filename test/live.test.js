@@ -150,3 +150,17 @@ test('openEntry: template from body class, never the handle; same template on an
   assert.equal(again.fetched, false);
   await assert.rejects(openEntry({ url: 'https://example.com/pages/x' }, { db, fetchImpl }), /firstday\.com/);
 });
+
+test('ensureTemplates: a server that forgot a template restores it from the prototype source link', async () => {
+  const { ensureTemplates, getLivePage } = await import('../src/storefront/live.js');
+  const db = openDb(':memory:');
+  let hits = 0;
+  const fetchImpl = async (url) => { hits++; assert.match(url, /firstday\.com\/pages\/one$/); return { ok: true, text: async () => PAGE }; };
+  const comp = { sources: { 'templates/page.lp-test.json': 'https://firstday.com/pages/one' }, items: [{ template_path: 'templates/page.lp-test.json', instance_id: 'x' }] };
+  await ensureTemplates(comp, { db, fetchImpl });
+  assert.ok(getLivePage('templates/page.lp-test.json', db));
+  await ensureTemplates(comp, { db, fetchImpl });
+  assert.equal(hits, 1); // only re-read once
+  await ensureTemplates({ items: [{ template_path: 'templates/page.unknown.json' }] }, { db, fetchImpl }); // no source: left to report as unavailable
+  assert.equal(hits, 1);
+});

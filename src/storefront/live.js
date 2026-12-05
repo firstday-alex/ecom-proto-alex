@@ -73,7 +73,7 @@ export async function loadLive(templatePath, { force = false, db = getDb(), fetc
   const cached = db.prepare('SELECT * FROM live_pages WHERE template_path=?').get(templatePath);
   if (cached && !force && !cached.error) return { fetched: false, page: cached };
   const template = getTemplate(templatePath, db);
-  if (!template) throw new Error(`${templatePath} is not registered.`);
+  if (!template) throw new Error(`The server restarted and no longer knows ${templatePath.replace(/^templates\//, '')}. Open the page again from the list on the left; your edits are kept in your browser.`);
   const url = liveUrl(template);
   const parsed = parseLivePage(await getText(url, fetchImpl));
   if (!parsed.sections.length) throw new Error(`No template sections found in ${url} (page layout changed, or the request was blocked).`);
@@ -159,4 +159,31 @@ export const registerFromLive = (input, opts) => openEntry({ url: String(input).
 export function typeHint(cssClass) {
   const c = String(cssClass).split(/\s+/).find((x) => x !== 'shopify-section' && x.endsWith('-section'));
   return c ? c.replace(/-section$/, '') + '?' : null;
+}
+
+/**
+ * Free hosting wipes the cache on every restart. Any request that carries a composition can re-register its
+ * templates from the page each one came from (comp.sources), so nothing depends on the server remembering.
+ */
+export async function ensureTemplates(comp, { db = getDb(), fetchImpl } = {}) {
+  const sources = comp?.sources || {};
+  for (const t of new Set((comp?.items || []).map((i) => i.template_path).filter(Boolean))) {
+    if (getTemplate(t, db)) continue;
+    const src = sources[t] || (t.includes('#') ? '/pages/' + t.split('#')[1] : null);
+    if (!src) continue; // reported as unavailable per section, with how to fix it
+    const u = new URL(src, STOREFRONT + '/');
+    if (u.origin !== new URL(STOREFRONT).origin && !/(^|\.)firstday\.com$/.test(u.hostname)) continue;
+    const { kind, handle } = kindFromPath(u.pathname);
+    const suffix = basePath(t).match(/^templates\/[a-z_]+(?:\.(.+))?\.json$/)?.[1] ?? null;
+    const pathQ = (u.pathname.replace(/\/$/, '') || '/') + u.search;
+    db.prepare(`INSERT INTO templates (path,kind,suffix,source_url,handle,status,seeded_at,notes) VALUES (?,?,?,?,?,'seeded',?,?)`)
+      .run(t, kind, suffix, pathQ, handle, now(), JSON.stringify({ via: 'restored from prototype source', findings: [] }));
+    try { await loadLive(t, { db, fetchImpl }); }
+    catch (e) { db.prepare('DELETE FROM templates WHERE path=?').run(t); throw e; }
+    const page = getLivePage(t, db);
+    if (!db.prepare('SELECT 1 FROM sections WHERE template_path IN (?,?) LIMIT 1').get(t, basePath(t))) {
+      const ins = db.prepare(`INSERT INTO sections (template_path,instance_id,type,name,order_idx,disabled,summary,source) VALUES (?,?,?,?,?,0,?,'live')`);
+      JSON.parse(page.section_order).forEach((id, i) => { const row = getLiveSection(t, id, db); ins.run(t, id, typeHint(row?.css_class || ''), null, i, 'Discovered on the live page; name/type confirmed only after an Admin API harvest.'); });
+    }
+  }
 }

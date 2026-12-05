@@ -138,7 +138,7 @@ async function sections(t, force) {
   if (secCache[t] && !force) return secCache[t];
   let r = await j('/api/live/sections?t=' + encodeURIComponent(t));
   try {
-    if (!r.loaded || force) r = await post('/api/live/load', { template_path: t, force: Boolean(force) });
+    if (!r.loaded || force) r = await post('/api/live/load', { template_path: t, force: Boolean(force), url: comp.sources?.[t] });
   } catch (e) {
     if (!/not registered/.test(e.message)) throw e;
     // The server forgot this template (free hosting wipes its cache on restart/redeploy): re-read the page it came from.
@@ -415,7 +415,7 @@ function setEdit(n, k, original, text) {
   if (String(text).replace(/\s+/g, ' ').trim() !== String(original).replace(/\s+/g, ' ').trim()) it.edits.push({ kind: 'text', k, original, text });
 }
 
-function rwBody(only) { return { items: comp.items, brief: comp.brief || $('#brief').value, only: only || undefined }; }
+function rwBody(only) { return { items: comp.items, sources: comp.sources, brief: comp.brief || $('#brief').value, only: only || undefined }; }
 
 async function runRewrite(only) {
   if (!aiOn) { msg($('#rwMsg'), 'The Claude API key is not set on the server. Use "Copy prompt" with a Claude chat instead.', 'err'); $('#manualBox').open = true; return; }

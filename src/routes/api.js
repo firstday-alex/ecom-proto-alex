@@ -41,6 +41,7 @@ api.post('/harvest', express.json(), async (req, res) => {
 // ---- Live render + page composer ----
 import { loadLive, liveSectionList, getLivePage, openEntry, basePath } from '../storefront/live.js';
 import { renderComposition, secOf } from '../render/compose.js';
+import { ensureTemplates } from '../storefront/live.js';
 import { getCatalog, buildCatalog } from '../catalog.js';
 
 // Every previewable template/page (Admin theme template list + public sitemap), cached.
@@ -66,6 +67,7 @@ api.post('/live/open', express.json(), async (req, res) => {
 api.post('/live/load', express.json(), async (req, res) => {
   try {
     const t = String(req.body.template_path || '');
+    if (req.body.url) await ensureTemplates({ items: [{ template_path: t }], sources: { [t]: String(req.body.url) } });
     const r = await loadLive(t, { force: Boolean(req.body.force) });
     res.json({ fetched: r.fetched, fetched_at: r.page.fetched_at, url: r.page.url, sections: liveSections(t) });
   } catch (e) { res.status(400).json({ error: e.message }); }
@@ -104,13 +106,14 @@ api.post('/live/add', express.json(), async (req, res) => {
 import { analyseComposition, sourceNumbers, validateAnswer, callClaude, aiConfigured, buildUserPrompt, SYSTEM_PROMPT, OUTPUT_SCHEMA, parsePastedAnswer, MODEL } from '../analysis/rewrite.js';
 
 api.post('/analyze', express.json({ limit: '4mb' }), async (req, res) => {
-  try { res.json({ modules: await analyseComposition(req.body || {}) }); } catch (e) { res.status(400).json({ error: e.message }); }
+  try { await ensureTemplates(req.body); res.json({ modules: await analyseComposition(req.body || {}) }); } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 api.get('/ai/status', (_req, res) => res.json({ configured: aiConfigured(), model: MODEL }));
 
 async function rewriteInput(body) {
   const comp = { items: body.items || [], brief: body.brief };
+  await ensureTemplates({ items: comp.items, sources: body.sources });
   const brief = String(body.brief || '').trim();
   if (brief.length < 15) throw new Error('Write a brief first: who the page is for, what it sells, the angle and the offer.');
   let modules = await analyseComposition(comp);
@@ -146,6 +149,7 @@ api.post('/rewrite/import', express.json({ limit: '4mb' }), async (req, res) => 
 api.post('/compose', express.json({ limit: '4mb' }), async (req, res) => {
   try {
     const mode = req.query.mode === 'export' ? 'export' : 'app';
+    await ensureTemplates(req.body);
     const r = await renderComposition(req.body || { items: [] }, { mode });
     if (mode === 'export') {
       const name = String(req.body.title || 'prototype').replace(/[^\w-]+/g, '-').slice(0, 60);
