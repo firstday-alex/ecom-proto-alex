@@ -1,0 +1,320 @@
+{
+  "format": "module-preview/prototype@1",
+  "title": "PTA partnership listicle (from page.lp-listicle-master)",
+  "brief": "Page for PTA and parent-council leaders at elementary schools, convincing them to bring First Day Kids Multivitamin to the families at their school. Reader: a volunteer PTA president or wellness chair who cares about kids health and focus at school, easy logistics, and looking good to other parents; wary of being sold to. Angle: an easy, positive family-wellness initiative the PTA can champion, with better daily nutrition supporting kids focus and energy in class. Offer and program terms are not final: do not state any discount, fundraising share, price or program detail; use the general call to action Partner with First Day. Tone: peer-to-peer, community-minded, warm, never salesy or fear-based.",
+  "sources": {
+    "templates/page.lp-listicle-master.json": "https://firstday.com/pages/kde-5-reasons-why-listicle-lp"
+  },
+  "items": [
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "rich_text_JMbQpC",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 0,
+          "original": "5 Reasons Why 1.5 Million+ Parents Switched to First Day",
+          "text": "5 Reasons Your PTA Should Partner With First Day"
+        },
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "(#4 may come as a surprise)",
+          "text": "(#2 is why families love it)"
+        }
+      ],
+      "purpose": "Tells PTA leaders the page is for them and promises five reasons to partner."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "temp_author_jRMxfN",
+      "edits": [],
+      "purpose": "Author byline, unchanged."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "temp_listicle_img_txt_block_nFrbNw",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "1. Healthier, Happier Kids (the way it should be)",
+          "text": "1. Healthier, Happier Kids in Every Classroom"
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "Do your kids have trouble sleeping, focusing, or behaving?",
+          "text": "Ever notice kids running out of focus by mid-morning?"
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "They may be suffering from something completely invisible to the human eye. UNICEF calls it hidden hunger.",
+          "text": "Many kids may be missing something invisible to the human eye. UNICEF calls it hidden hunger."
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "Why? because it’s less about the quantity of food and more about the quality of your kid's diet. And let’s be real. As parents, we can’t expect to give our kids a reliable source of nutrients through meals EVERY single day.",
+          "text": "It’s less about how much kids eat and more about the quality of their diet. And let’s be real. No family can count on every meal giving kids a reliable source of nutrients EVERY single day."
+        },
+        {
+          "kind": "text",
+          "k": 5,
+          "original": "That’s why we teamed up with Harvard and Yale experts to make First Day. One of the most natural and most absorbable vitamins for kids to actually get benefits.",
+          "text": "That’s why First Day was made with Harvard and Yale experts. One of the most natural and most absorbable vitamins for kids, so they actually get the benefits."
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "Try Now",
+          "text": "Partner With Us"
+        }
+      ],
+      "purpose": "Reason 1: frames hidden hunger as a whole-school issue that affects focus in class."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "temp_listicle_img_txt_block_P39eEG",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "2. \"It's so easy!\" (kids practically beg for it)",
+          "text": "2. Easy for Families (kids practically beg for it)"
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "Picture this: your kids reminding YOU to eat their “veggies”. Yup. That’s right. Say bye to mealtime battles (and the constant mom guilt that comes with it).",
+          "text": "Picture this: kids reminding their parents to take their “veggies”. Yup. That’s right. Fewer mealtime battles at home (and less guilt for the parents in your community)."
+        },
+        {
+          "kind": "text",
+          "k": 6,
+          "original": "WITHOUT giving yourself a pounding headache struggling to force feed your kids veggies",
+          "text": "WITHOUT a nightly struggle to get kids to eat their veggies"
+        },
+        {
+          "kind": "text",
+          "k": 8,
+          "original": "Try Now",
+          "text": "Partner With Us"
+        }
+      ],
+      "purpose": "Reason 2: shows how little effort it asks of families, which makes it easy for a PTA to recommend."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "temp_listicle_img_txt_block_YJc6MH",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "Next time you're at the store, help yourself to the vitamin aisle and look at the nutrition labels. You’ll notice a pattern.",
+          "text": "Next time you're at the store, look at the labels in the vitamin aisle. You’ll notice a pattern."
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "Families need good health more than ever. Real science. The best ingredients. And great taste. Years of scientific research, innovation, and design. Areas that other companies take shortcuts in ‒ but not us.",
+          "text": "Families need good health more than ever. Real science. The best ingredients. And great taste. A brand your PTA can recommend with confidence, because we don’t take the shortcuts other companies take."
+        },
+        {
+          "kind": "text",
+          "k": 9,
+          "original": "Try Now",
+          "text": "Partner With Us"
+        }
+      ],
+      "purpose": "Reason 3: shows the PTA is recommending something credible, not just another product."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "temp_listicle_img_txt_block_wa9Xri",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "4. It's Not Cheap (yet you'll save hundreds of $$$)",
+          "text": "4. Built on Research (not on cutting corners)"
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "Let’s get one thing straight. While we have family‒friendly and subscription discounting, First Day isn’t cheap compared to other vitamins.",
+          "text": "Let’s get one thing straight. First Day isn’t the cheapest vitamin out there, and we never set out to be."
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "In fact, parents pick First Day because it’s not the cheapest option. (Why would we want to give your kids cheap ingredients?)",
+          "text": "Parents pick First Day for what goes into it, not for the lowest price. (Why would we give kids cheap ingredients?)"
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "Instead, here's what you get: 1+ million dollars of research. Distilled into a gummy vitamin that has everything your kids need.",
+          "text": "Here's what families get: 1+ million dollars of research. Distilled into a gummy vitamin that has everything kids need."
+        },
+        {
+          "kind": "text",
+          "k": 10,
+          "original": "Try Now",
+          "text": "Partner With Us"
+        }
+      ],
+      "purpose": "Reason 4: positions First Day as research-led rather than cheap, without talking price or savings."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "temp_listicle_img_txt_block_7cWfyf",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "5. It's Practically Risk-Free (so you have nothing to lose)",
+          "text": "5. An Easy Yes for Your PTA (nothing to lose)"
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "If you’re like most parents, you’re probably sick and tired of everything having to be a fight with your kids.",
+          "text": "If you’re like most PTA leaders, your plate is already full, and nobody needs another complicated program."
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "So here’s the deal.",
+          "text": "So here’s the idea."
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "We're confident this is the best vitamin you'll ever give to your kids. But hey, we understand you may be skeptical. So give it a try...worry‒free!",
+          "text": "We're confident this is the best vitamin families will ever give their kids. We understand parents may be skeptical. So they can give it a try...worry‒free!"
+        },
+        {
+          "kind": "text",
+          "k": 5,
+          "original": "Have your kids try a gummy (sneak a taste for yourself too). If you're still not happy, just send it back**.",
+          "text": "Kids try a gummy (parents can sneak a taste too). If a family is still not happy, they just send it back**."
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "Try Now",
+          "text": "Partner With Us"
+        }
+      ],
+      "purpose": "Reason 5: lowers the risk for a busy volunteer and for the families they recommend it to."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "standalone_product_cQrEYr",
+      "edits": [],
+      "purpose": "Product box, unchanged: shows families what they would be buying."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "timeline_section_wXGGEV",
+      "edits": []
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "accordion_block_XHkncp",
+      "edits": []
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "frontrowmd_clinicians_reviews_jD4y9K",
+      "edits": []
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "homepage_trust_section_hk8kB9",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "Notice Immediate Health Changes",
+          "text": "Trust First Day"
+        }
+      ],
+      "purpose": "Expert and parent proof that the PTA would be recommending a trusted brand."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "1775012228b453c4a6",
+      "edits": []
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "temp_replo_hero_b8wyje",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 0,
+          "original": "Get Up to",
+          "text": "Bring"
+        },
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "52% Off",
+          "text": "First Day"
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "For a Limited Time (only on firstday.com)",
+          "text": "to Your School Community"
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "🔥 Now Back In Stock!",
+          "text": "👋 Let's Talk!"
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "This firstday.com exclusive deal is in high demand and keeps selling out.",
+          "text": "Tell us about your school and we’ll share how a First Day partnership could work for your families."
+        },
+        {
+          "kind": "text",
+          "k": 6,
+          "original": "🔥 Now Back In Stock!",
+          "text": "👋 Let's Talk!"
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "This firstday.com exclusive deal is in high demand and keeps selling out.",
+          "text": "Tell us about your school and we’ll share how a First Day partnership could work for your families."
+        },
+        {
+          "kind": "text",
+          "k": 5,
+          "original": "Get 52% OFF →",
+          "text": "Partner With Us →"
+        },
+        {
+          "kind": "text",
+          "k": 8,
+          "original": "Get 52% OFF →",
+          "text": "Partner With Us →"
+        }
+      ],
+      "purpose": "Closing invitation: swaps the discount close for an invitation to start a school partnership."
+    },
+    {
+      "template_path": "templates/page.lp-listicle-master.json",
+      "instance_id": "utm_toast_notification_LzHzaU",
+      "edits": [],
+      "purpose": "Sticky close button, unchanged."
+    }
+  ]
+}

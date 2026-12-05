@@ -349,8 +349,8 @@ async function importJson(ev) {
   try {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.items)) throw new Error('not a prototype file');
-    comp = { title: d.title || f.name, items: d.items.map((i) => ({ template_path: i.template_path, instance_id: i.instance_id, edits: i.edits || [] })) };
-    $('#title').value = comp.title;
+    comp = { title: d.title || f.name, brief: d.brief || '', sources: d.sources || {}, items: d.items.map((i) => ({ template_path: i.template_path, instance_id: i.instance_id, purpose: i.purpose, edits: i.edits || [] })) };
+    $('#title').value = comp.title; $('#brief').value = comp.brief; secCache = {};
     for (const t of new Set(comp.items.map((i) => i.template_path))) await sections(t).catch(() => null);
     closeEditor(); update(); fillAddSec();
   } catch (e) { alert('Could not open that file: ' + e.message); }
