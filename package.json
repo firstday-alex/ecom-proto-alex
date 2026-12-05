@@ -15,6 +15,7 @@
     "setup": "node cli/setup.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "express": "^4.21.2",
     "node-html-parser": "^7.1.0"
   },

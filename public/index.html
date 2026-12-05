@@ -62,7 +62,37 @@
   </main>
 
   <aside class="panel">
-    <section class="card" id="editor">
+    <div class="ptabs" id="ptabs"><button data-p="brief">Brief</button><button data-p="module" class="on">Module</button><button data-p="edit">Edit</button></div>
+
+    <section class="card pane" id="pane-brief" hidden>
+      <label class="lbl">New page brief</label>
+      <textarea id="brief" rows="6" placeholder="Who is this page for, what does it sell, what's the angle and the offer?&#10;e.g. Back-to-school page for parents of 8–12 year olds, selling the Kids Multi subscription. Angle: focus and mood at school. Offer: 30-day risk-free trial."></textarea>
+      <div class="muted small">Claude rewrites the eyebrow, headline, body and button text of each module for this brief. Modules and layout stay the same. Reviews and quotes are never rewritten. Numbers that aren't in the live copy or this brief are flagged.</div>
+      <div class="row"><button id="rwBtn" class="btn small-btn primary">Rewrite page copy with Claude</button></div>
+      <div id="aiNote" class="muted small"></div>
+      <details class="adv" id="manualBox"><summary>No API key? Use a Claude chat instead</summary>
+        <div class="row"><button id="copyPrompt" class="btn small-btn">Copy prompt</button><span class="muted small" id="copyMsg"></span></div>
+        <div class="lbl2">Paste Claude's answer</div>
+        <textarea id="pasteAnswer" rows="4" placeholder="Paste the JSON answer here"></textarea>
+        <div class="row"><button id="checkAnswer" class="btn small-btn">Check answer</button></div>
+      </details>
+      <div id="rwMsg" class="msg"></div>
+      <div id="proposals"></div>
+    </section>
+
+    <section class="card pane" id="pane-module">
+      <div id="modEmpty" class="muted small">Click a section in the list (or in the preview) to see what it does and edit its headline, body and buttons.</div>
+      <div id="modBox" hidden>
+        <div id="modTitle" class="modtitle"></div>
+        <div id="modRole" class="small"></div>
+        <div class="lbl2">Purpose on the new page (optional, used by the rewrite)</div>
+        <textarea id="modPurpose" rows="2" placeholder="e.g. Reassure parents the gummies are safe for picky eaters"></textarea>
+        <div id="modFields"></div>
+        <div class="row"><button id="modRewrite" class="btn small-btn">Rewrite this module from the brief</button></div>
+      </div>
+    </section>
+
+    <section class="card pane" id="pane-edit" hidden>
       <label class="lbl">Edit</label>
       <div id="edEmpty" class="muted small">Click any text or image in the preview to change it. Layout and modules stay exactly as built; only copy and images change.</div>
       <div id="edBox" hidden>

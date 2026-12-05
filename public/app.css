@@ -66,3 +66,22 @@ iframe{border:0;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:blo
 .catalog li .tg{font-size:10px;padding:0 5px;border-radius:8px;background:#e3f6ea;color:#18794e;margin-left:4px;font-weight:600}
 .catalog li .tg.w{background:#fff4e0;color:#9a5b00}
 .catalog li.none{cursor:default;color:#5b6573}
+
+.ptabs{display:flex;gap:4px;padding:10px 0 4px;position:sticky;top:0;background:#fff;z-index:2}
+.ptabs button{flex:1;border:1px solid #dde1e6;background:#fff;border-radius:6px;padding:5px;font-size:13px;cursor:pointer}
+.ptabs button.on{background:#1f2733;color:#fff;border-color:#1f2733}
+.role{font-size:10px;padding:1px 6px;border-radius:8px;background:#eef0f3;color:#3b4350;margin-left:4px;font-weight:600;white-space:nowrap}
+.role.lock{background:#fde9e7;color:#b42318}
+.modtitle{font-weight:600;font-size:14px;margin-top:6px}
+.fgroup{margin-top:10px}.fgroup>.lbl2{font-weight:600;color:#3b4350}
+.field{position:relative;margin-top:4px}.field textarea{font-size:13px;min-height:34px}
+.field.ed textarea{border-color:#d98a80;background:#fffaf9}
+.field .rv{position:absolute;right:4px;top:4px;border:0;background:transparent;cursor:pointer;color:#5b6573;font-size:12px}
+.field .acc{font-size:10px;color:#776cb1;font-weight:600}
+.story{font-size:11px;color:#5b6573;margin-top:4px;line-height:1.6}
+.prop{border:1px solid #e3e6ea;border-radius:8px;padding:8px;margin-top:8px;font-size:12px}
+.prop h5{margin:0 0 4px;font-size:12px}.prop .np{color:#2f4fb4;margin-bottom:4px}
+.prop label{display:flex;gap:6px;align-items:flex-start;padding:4px 0;border-top:1px solid #f0f2f4}
+.prop label input{width:auto;margin-top:2px}.prop s{color:#8a94a3}
+.prop .bad{color:#b42318;font-weight:600}.prop .long{color:#9a5b00}
+.comp li.selm{border-color:#2f6fed;background:#f3f6ff}

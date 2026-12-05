@@ -100,6 +100,48 @@ api.post('/live/add', express.json(), async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
+// ---- Module analysis + brief rewrite ----
+import { analyseComposition, sourceNumbers, validateAnswer, callClaude, aiConfigured, buildUserPrompt, SYSTEM_PROMPT, OUTPUT_SCHEMA, parsePastedAnswer, MODEL } from '../analysis/rewrite.js';
+
+api.post('/analyze', express.json({ limit: '4mb' }), async (req, res) => {
+  try { res.json({ modules: await analyseComposition(req.body || {}) }); } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
+api.get('/ai/status', (_req, res) => res.json({ configured: aiConfigured(), model: MODEL }));
+
+async function rewriteInput(body) {
+  const comp = { items: body.items || [], brief: body.brief };
+  const brief = String(body.brief || '').trim();
+  if (brief.length < 15) throw new Error('Write a brief first: who the page is for, what it sells, the angle and the offer.');
+  let modules = await analyseComposition(comp);
+  if (Array.isArray(body.only) && body.only.length) { const only = new Set(body.only); modules = modules.map((m) => (only.has(m.n) ? m : { ...m, rewritable: false, note: m.note || 'not selected' })); }
+  return { comp, brief, modules };
+}
+
+// Claude rewrite (needs ANTHROPIC_API_KEY on the server).
+api.post('/rewrite', express.json({ limit: '4mb' }), async (req, res) => {
+  try {
+    const { comp, brief, modules } = await rewriteInput(req.body || {});
+    const r = await callClaude(brief, modules);
+    res.json({ ...validateAnswer(r.answer, modules, sourceNumbers(comp, brief)), page_summary: r.answer.page_summary || '', usage: r.usage, model: r.model });
+  } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+});
+
+// Manual path (no API key): the prompt to paste into a Claude chat, and validation of the pasted answer.
+api.post('/rewrite/prompt', express.json({ limit: '4mb' }), async (req, res) => {
+  try {
+    const { brief, modules } = await rewriteInput(req.body || {});
+    res.json({ prompt: `${SYSTEM_PROMPT}\n\n${buildUserPrompt(brief, modules)}\n\nAnswer with only a JSON object that matches this JSON Schema:\n${JSON.stringify(OUTPUT_SCHEMA)}` });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+api.post('/rewrite/import', express.json({ limit: '4mb' }), async (req, res) => {
+  try {
+    const { comp, brief, modules } = await rewriteInput(req.body || {});
+    const answer = parsePastedAnswer(req.body.answer);
+    res.json({ ...validateAnswer(answer, modules, sourceNumbers(comp, brief)), page_summary: answer.page_summary || '' });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 // Compose → preview HTML + flags. mode=export returns a standalone file (no editor script).
 api.post('/compose', express.json({ limit: '4mb' }), async (req, res) => {
   try {

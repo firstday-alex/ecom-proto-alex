@@ -80,3 +80,13 @@ The app refuses to serve in production until `APP_PASSWORD` is set.
 
 The Shopify Admin API (client ID + secret) is optional. It adds exact section names and types from the raw
 template JSON. Without it, names are derived from the section ids.
+
+## Module roles, copy editing and brief rewrites
+
+- **Module roles.** Each section in the list gets a role badge, such as hero, problem / symptoms, education, mechanism / science, social proof or faq, and the page story is shown as a sequence of roles. Roles come from rules over the section's type and id, then its headline, then its copy, and every role shows the evidence it came from. They are inferences, not facts about anyone's intent.
+- **Module tab.** Click a section to see its role and purpose, plus its texts grouped as Eyebrow, Headline parts (accent marked), Sub-headings, Body and Buttons. You can edit them in place: the preview updates as you type, edits are saved on blur, and ↺ reverts a field. Reviews and testimonials (social proof) are read-only.
+- **Brief tab.** Describe the new page purpose, then:
+  - **Rewrite with Claude:** needs `ANTHROPIC_API_KEY` on the server; optional `REWRITE_MODEL`, default `claude-opus-5-5`. Roughly $0.10–0.50 per page, and the cost is shown after each run.
+  - **Copy prompt:** the manual, free route. Paste the prompt into a Claude chat, then paste the answer back and click Check answer.
+
+  Either way the proposals are only suggestions. A change can only target the module's existing text slots, never reviews or functional UI. Numbers that appear in neither the live copy nor the brief are marked red and left unchecked, and copy that runs long is flagged. Nothing changes until you click Apply selected. After that, the usual flags apply, including `unsourced-number`.

@@ -8,6 +8,7 @@ import { applyEdits, ctaTexts, parseHtml, textUnits, WALK_JS } from '../storefro
 import { sectionFlags } from '../flags/index.js';
 import { META_CSS, previewStrip, manifest, unavailable } from './chrome.js';
 import { esc } from '../content/richtext.js';
+import { numbersIn } from '../analysis/modules.js';
 
 const PART_RE = /<link[^>]*>|<style[\s\S]*?<\/style>/gi;
 
@@ -33,6 +34,10 @@ export async function renderComposition(comp, { mode = 'app', db = getDb() } = {
     return footnoted.get(t);
   };
 
+  // Numbers that appear anywhere in the live copy of the templates involved, or in the brief: an edit that
+  // introduces any other number is flagged for verification (the tool never decides a claim is true).
+  const sourced = new Set(numbersIn(comp.brief || ''));
+  for (const t of templates) for (const r of db.prepare('SELECT html FROM live_sections WHERE template_path=?').all(t)) for (const u of textUnits(parseHtml(r.html))) numbersIn(u.text).forEach((x) => sourced.add(x));
   const parts = [], flags = [], out = [], manifestSections = [];
   const notes = new Set();
   let scriptsRemoved = 0;
@@ -55,6 +60,10 @@ export async function renderComposition(comp, { mode = 'app', db = getDb() } = {
     parts.push(html.replace(/^(\s*<[a-zA-Z][\w-]*)/, `$1 data-mp-item="${n}"`));
     const sf = sectionFlags({ instance_id: item.instance_id, name, applied, stale, ctas: ctaTexts(live.html), footnoted: isFootnoted(item.template_path) });
     flags.push(...sf.map((f) => ({ ...f, n })));
+    for (const e of applied.filter((x) => x.kind !== 'img')) {
+      const un = numbersIn(e.text).filter((x) => !sourced.has(x));
+      if (un.length) flags.push({ level: 'warn', rule: 'unsourced-number', n, k: e.k, instance_id: item.instance_id, message: `${name || item.instance_id}: ${un.join(', ')} does not appear in the live copy or the brief. Verify the claim before using it.` });
+    }
     const shownType = type || typeHint(live.css_class) || '?';
     const slotNotes = [
       `live render of <code>${esc(pages.get(item.template_path).url)}</code>, read ${esc(live.fetched_at.slice(0, 16).replace('T', ' '))} UTC`,

@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 const LS_DRAFT = 'mp.draft.v2', LS_VARIANTS = 'mp.variants.v2';
 let W = 1440, comp = readLS(LS_DRAFT) || { title: 'Untitled prototype', items: [] };
-let cat = null, catTab = null, appTpls = [], secCache = {}, serverFlags = [], measured = {}, pick = null, scrollY = 0, applyTimer = null, renderSeq = 0;
+let analysis = [], selN = null, aiOn = false, lastProposals = null, cat = null, catTab = null, appTpls = [], secCache = {}, serverFlags = [], measured = {}, pick = null, scrollY = 0, applyTimer = null, renderSeq = 0;
 
 function readLS(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
 function saveDraft() { localStorage.setItem(LS_DRAFT, JSON.stringify(comp)); }
@@ -36,6 +36,14 @@ async function init() {
   $('#exportBtn').onclick = () => exportHtml(false); $('#openTab').onclick = () => exportHtml(true);
   $('#exportJson').onclick = exportJson; $('#importJson').onchange = importJson;
   $('#clearAll').onclick = () => { if (confirm('Remove all sections and edits from this page?')) { comp.items = []; closeEditor(); update(); } };
+  document.querySelectorAll('#ptabs button').forEach((b) => b.onclick = () => showPane(b.dataset.p));
+  $('#brief').value = comp.brief || '';
+  $('#brief').oninput = () => { comp.brief = $('#brief').value; saveDraft(); };
+  $('#rwBtn').onclick = () => runRewrite(null);
+  $('#modRewrite').onclick = () => { showPane('brief'); runRewrite([selN]); };
+  $('#copyPrompt').onclick = copyPrompt; $('#checkAnswer').onclick = checkAnswer;
+  $('#modPurpose').oninput = () => { if (comp.items[selN]) { comp.items[selN].purpose = $('#modPurpose').value; saveDraft(); } };
+  j('/api/ai/status').then((a) => { aiOn = a.configured; $('#rwBtn').hidden = !aiOn; $('#aiNote').textContent = aiOn ? `Uses ${a.model}; roughly $0.10–0.50 per full-page rewrite, billed to the API key on the server.` : 'Claude API key not set on the server (ANTHROPIC_API_KEY), so use a Claude chat below. Same rules and checks.'; if (!aiOn) $('#manualBox').open = true; }).catch(() => {});
   $('#edText').oninput = onType; $('#edApply').onclick = applyEdit; $('#edRevert').onclick = revertEdit;
   $('#edImg').onkeydown = (e) => { if (e.key === 'Enter') applyEdit(); };
   window.addEventListener('message', onFrameMessage);
@@ -160,7 +168,9 @@ function addSection() {
   setTimeout(() => frameMsg({ type: 'scroll', n: comp.items.length - 1 }), 900);
 }
 
-function renderList(results = []) {
+let lastResults = [];
+function renderList(results) {
+  if (results) lastResults = results; else results = lastResults;
   $('#count').textContent = comp.items.length ? `(${comp.items.length})` : '';
   $('#compEmpty').hidden = comp.items.length > 0;
   const bt = comp.items[0]?.template_path, bm = bt && secCache[bt];
@@ -172,19 +182,23 @@ function renderList(results = []) {
     const m = secMeta(it.template_path, it.instance_id), r = results[n];
     const edits = it.edits?.length ? `<span class="pill">${it.edits.length} edit${it.edits.length > 1 ? 's' : ''}</span>` : '';
     const cross = it.template_path !== base ? `<span class="pill x">from ${esc(short(it.template_path))}</span>` : '';
-    return `<li data-n="${n}" class="${r && !r.ok ? 'bad' : ''}" title="${esc(m.summary || '')}">
-      <div class="nm"><b>${n + 1}. ${esc(label(it.template_path, it.instance_id))}${edits}${cross}</b><i>${esc(m.type || r?.type || '')} · ${esc(it.instance_id)}</i></div>
+    const an = analysis[n] && analysis[n].instance_id === it.instance_id ? analysis[n] : null;
+    const role = an?.role ? `<span class="role ${an.rewritable ? '' : 'lock'}" title="${esc(an.purpose + ' (' + an.confidence + ': ' + an.evidence + ')')}">${esc(an.role)}</span>` : '';
+    return `<li data-n="${n}" class="${r && !r.ok ? 'bad' : ''} ${n === selN ? 'selm' : ''}" title="${esc(an?.purpose || m.summary || '')}">
+      <div class="nm"><b>${n + 1}. ${esc(label(it.template_path, it.instance_id))}${edits}${cross}</b><i>${role}${esc(m.type || r?.type || '')} · ${esc(it.instance_id)}</i></div>
       <div class="ctl"><button data-a="up" title="Move up">↑</button><button data-a="down" title="Move down">↓</button><button data-a="dup" title="Repeat this section">⧉</button><button data-a="del" title="Omit from page">✕</button></div></li>`;
   }).join('');
   $('#comp').querySelectorAll('li').forEach((li) => li.onclick = (e) => {
     const n = Number(li.dataset.n), a = e.target.dataset.a;
-    if (!a) return frameMsg({ type: 'scroll', n });
+    if (!a) { frameMsg({ type: 'scroll', n }); return selectModule(n); }
     if (a === 'up' && n > 0) [comp.items[n - 1], comp.items[n]] = [comp.items[n], comp.items[n - 1]];
     if (a === 'down' && n < comp.items.length - 1) [comp.items[n + 1], comp.items[n]] = [comp.items[n], comp.items[n + 1]];
     if (a === 'dup') comp.items.splice(n + 1, 0, { ...comp.items[n], edits: [] });
     if (a === 'del') comp.items.splice(n, 1);
-    closeEditor(); update(); fillAddSec();
+    selN = null; closeEditor(); update(); fillAddSec();
   });
+  const story = analysis.filter((a) => a.ok).map((a) => a.role);
+  $('#baseInfo').title = story.length ? 'Page story: ' + story.join(' → ') : '';
 }
 
 async function update() {
@@ -198,6 +212,10 @@ async function update() {
     serverFlags = r.flags; measured = {};
     $('#frame').srcdoc = r.html;
     renderList(r.sections); renderFlags();
+    const an = await post('/api/analyze', comp).catch(() => null);
+    if (seq !== renderSeq || !an) return;
+    analysis = an.modules; renderList(r.sections); renderStory();
+    if (selN != null) renderModule();
   } catch (e) { $('#status').textContent = 'Render failed: ' + e.message; }
 }
 
@@ -214,7 +232,11 @@ function openEditor(m) {
   const item = comp.items[m.n]; if (!item) return;
   const ex = (item.edits || []).find((e) => e.kind === m.kind && e.k === m.k);
   pick = { n: m.n, k: m.k, kind: m.kind, original: ex ? ex.original : (m.kind === 'img' ? m.src : m.text) };
-  $('#edEmpty').hidden = true; $('#edBox').hidden = false;
+  $('#edEmpty').hidden = true; $('#edBox').hidden = false; showPane('edit');
+  const an = analysis[m.n];
+  $('#edApply').disabled = Boolean(an && an.role === 'social proof' && m.kind === 'text');
+  if ($('#edApply').disabled) $('#edWhere').textContent += ' — customer/expert words: not editable (would misrepresent a real review).';
+  selN = m.n;
   $('#edWhere').textContent = `${m.n + 1}. ${label(item.template_path, item.instance_id)} · ${m.kind === 'img' ? 'image' : 'text'} #${m.k}`;
   const isImg = m.kind === 'img';
   $('#edTextWrap').hidden = isImg; $('#edImgWrap').hidden = !isImg;
@@ -225,14 +247,14 @@ function openEditor(m) {
 function closeEditor() { pick = null; $('#edBox').hidden = true; $('#edEmpty').hidden = false; }
 
 function onType() {
-  if (!pick || pick.kind !== 'text') return;
+  if (!pick || pick.kind !== 'text' || $('#edApply').disabled) return;
   frameMsg({ type: 'set', n: pick.n, k: pick.k, text: $('#edText').value, original: pick.original });
   clearTimeout(applyTimer); applyTimer = setTimeout(applyEdit, 1200);
 }
 
 function applyEdit() {
   clearTimeout(applyTimer);
-  if (!pick) return;
+  if (!pick || $('#edApply').disabled) return;
   const item = comp.items[pick.n]; item.edits = (item.edits || []).filter((e) => !(e.kind === pick.kind && e.k === pick.k));
   if (pick.kind === 'img') { const src = $('#edImg').value.trim(); if (src) item.edits.push({ kind: 'img', k: pick.k, original: pick.original, src }); }
   else { const text = $('#edText').value; if (text.replace(/\s+/g, ' ').trim() !== pick.original.replace(/\s+/g, ' ').trim()) item.edits.push({ kind: 'text', k: pick.k, original: pick.original, text }); }
@@ -328,3 +350,100 @@ function fit() {
 }
 
 init().catch((e) => { $('#status').textContent = 'Error: ' + e.message; });
+
+// ---- panes, module view, brief rewrite ----
+function showPane(p) {
+  document.querySelectorAll('#ptabs button').forEach((b) => b.classList.toggle('on', b.dataset.p === p));
+  ['brief', 'module', 'edit'].forEach((x) => { $('#pane-' + x).hidden = x !== p; });
+}
+
+function renderStory() {
+  const el = $('#baseInfo'); if (!el || !analysis.length) return;
+  let st = document.getElementById('story'); if (!st) { st = document.createElement('div'); st.id = 'story'; st.className = 'story'; el.after(st); }
+  st.textContent = 'Page story: ' + analysis.filter((a) => a.ok).map((a) => a.role).join(' → ');
+}
+
+function selectModule(n) { selN = n; showPane('module'); renderModule(); renderList(); }
+
+const SLOT_LABEL = { eyebrow: 'Eyebrow / badge', heading: 'Headline', subheading: 'Sub-headings', body: 'Body', cta: 'Buttons' };
+function renderModule() {
+  const a = analysis[selN], it = comp.items[selN];
+  if (!a || !it || a.instance_id !== it.instance_id) { $('#modBox').hidden = true; $('#modEmpty').hidden = false; return; }
+  $('#modBox').hidden = false; $('#modEmpty').hidden = true;
+  $('#modTitle').textContent = `${selN + 1}. ${label(it.template_path, it.instance_id)}`;
+  if (!a.ok) { $('#modRole').textContent = a.error; $('#modFields').innerHTML = ''; return; }
+  $('#modRole').innerHTML = `<span class="role ${a.rewritable ? '' : 'lock'}">${esc(a.role)}</span> <span class="muted">${esc(a.confidence)} confidence · ${esc(a.evidence)}</span><div style="margin-top:4px">${esc(a.purpose)}</div>${a.note ? `<div class="msg err">${esc(a.note)}</div>` : ''}`;
+  $('#modPurpose').value = it.purpose || '';
+  const locked = a.role === 'social proof';
+  const groups = Object.entries(a.slots).filter(([, us]) => us.length);
+  $('#modFields').innerHTML = groups.length ? groups.map(([slot, us]) => `<div class="fgroup"><div class="lbl2">${SLOT_LABEL[slot]}${slot === 'heading' && us.length > 1 ? ' <span class="muted">(parts read as one headline)</span>' : ''}</div>${us.map((u) => `
+      <div class="field ${u.edited ? 'ed' : ''}">${u.accent ? '<span class="acc">accent</span>' : ''}<textarea data-k="${u.k}" rows="${Math.min(6, Math.max(1, Math.ceil(u.text.length / 38)))}" ${locked ? 'readonly' : ''} title="Live: ${esc(u.original)}">${esc(u.text)}</textarea>${u.edited ? `<button class="rv" data-k="${u.k}" title="Revert to live: ${esc(u.original)}">↺</button>` : ''}</div>`).join('')}</div>`).join('')
+    : `<div class="muted small">No editable text in this section's HTML${a.counts?.units === 0 ? ' (its content is loaded by script)' : ''}.</div>`;
+  $('#modRewrite').hidden = !a.rewritable;
+  const orig = new Map(groups.flatMap(([, us]) => us.map((u) => [u.k, u.original])));
+  $('#modFields').querySelectorAll('textarea').forEach((ta) => {
+    const k = Number(ta.dataset.k);
+    ta.oninput = () => frameMsg({ type: 'set', n: selN, k, text: ta.value, original: orig.get(k) });
+    ta.onchange = () => { setEdit(selN, k, orig.get(k), ta.value); update(); };
+    ta.onfocus = () => frameMsg({ type: 'scroll', n: selN });
+  });
+  $('#modFields').querySelectorAll('.rv').forEach((b) => b.onclick = () => { setEdit(selN, Number(b.dataset.k), orig.get(Number(b.dataset.k)), orig.get(Number(b.dataset.k))); update(); });
+}
+
+/** Upsert (or remove, when back to the live copy) a text edit on item n. */
+function setEdit(n, k, original, text) {
+  const it = comp.items[n]; if (!it) return;
+  it.edits = (it.edits || []).filter((e) => !(e.kind === 'text' && e.k === k));
+  if (String(text).replace(/\s+/g, ' ').trim() !== String(original).replace(/\s+/g, ' ').trim()) it.edits.push({ kind: 'text', k, original, text });
+}
+
+function rwBody(only) { return { items: comp.items, brief: comp.brief || $('#brief').value, only: only || undefined }; }
+
+async function runRewrite(only) {
+  if (!aiOn) { msg($('#rwMsg'), 'The Claude API key is not set on the server. Use "Copy prompt" with a Claude chat instead.', 'err'); $('#manualBox').open = true; return; }
+  msg($('#rwMsg'), `Claude is rewriting ${only ? 'this module' : 'the page'} for your brief… (can take a minute)`);
+  $('#rwBtn').disabled = true;
+  try { showProposals(await post('/api/rewrite', rwBody(only))); }
+  catch (e) { msg($('#rwMsg'), 'Rewrite failed: ' + e.message, 'err'); }
+  finally { $('#rwBtn').disabled = false; }
+}
+async function copyPrompt() {
+  try {
+    const r = await post('/api/rewrite/prompt', rwBody(null));
+    await navigator.clipboard.writeText(r.prompt).catch(() => { $('#pasteAnswer').value = r.prompt; });
+    $('#copyMsg').textContent = 'Copied. Paste it into a Claude chat, then paste the answer below.';
+  } catch (e) { $('#copyMsg').textContent = e.message; }
+}
+async function checkAnswer() {
+  try { showProposals(await post('/api/rewrite/import', { ...rwBody(null), answer: $('#pasteAnswer').value })); }
+  catch (e) { msg($('#rwMsg'), 'Could not read that answer: ' + e.message, 'err'); }
+}
+
+function showProposals(r) {
+  lastProposals = r;
+  const total = r.proposals.reduce((a, p) => a + p.edits.length, 0);
+  msg($('#rwMsg'), `${total} proposed change(s) across ${r.proposals.length} module(s).${r.usage ? ` Cost ≈ $${r.usage.est_cost_usd} (${r.usage.input_tokens} in / ${r.usage.output_tokens} out tokens).` : ''} Nothing is applied until you click Apply.`, 'ok');
+  $('#proposals').innerHTML = (r.page_summary ? `<div class="prop"><h5>New page story</h5>${esc(r.page_summary)}</div>` : '') +
+    (r.warnings?.length ? `<div class="prop bad">${r.warnings.map(esc).join('<br>')}</div>` : '') +
+    r.proposals.map((p, pi) => `<div class="prop"><h5>${p.n + 1}. ${esc(label(comp.items[p.n]?.template_path || '', p.instance_id))} <span class="role">${esc(p.role)}</span></h5>
+      <div class="np">${esc(p.new_purpose)}</div>${p.notes ? `<div class="muted">${esc(p.notes)}</div>` : ''}
+      ${p.edits.map((e, ei) => `<label><input type="checkbox" data-p="${pi}" data-e="${ei}" ${e.unsourced.length ? '' : 'checked'}><span><b>${esc(SLOT_LABEL[e.slot] || e.slot)}</b>: <s>${esc(e.current)}</s><br>${esc(e.text)}
+        ${e.unsourced.length ? `<br><span class="bad">Not in live copy or brief: ${esc(e.unsourced.join(', '))}. Verify before using.</span>` : ''}${e.longer ? `<br><span class="long">${e.longer}% of the original length, may overflow</span>` : ''}</span></label>`).join('') || '<div class="muted">No changes proposed.</div>'}</div>`).join('') +
+    (total ? '<div class="row"><button id="applyProps" class="btn small-btn primary">Apply selected</button><button id="clearProps" class="btn small-btn">Discard</button></div>' : '');
+  const ap = $('#applyProps'); if (ap) ap.onclick = applyProposals;
+  const cp = $('#clearProps'); if (cp) cp.onclick = () => { lastProposals = null; $('#proposals').innerHTML = ''; msg($('#rwMsg'), ''); };
+}
+
+function applyProposals() {
+  let applied = 0, skipped = 0;
+  $('#proposals').querySelectorAll('input[type=checkbox]:checked').forEach((cb) => {
+    const p = lastProposals.proposals[Number(cb.dataset.p)], e = p.edits[Number(cb.dataset.e)];
+    const it = comp.items[p.n];
+    if (!it || it.instance_id !== p.instance_id) { skipped++; return; } // page changed since the rewrite
+    setEdit(p.n, e.k, e.original, e.text); applied++;
+  });
+  if (comp.brief == null) comp.brief = $('#brief').value;
+  msg($('#rwMsg'), `Applied ${applied} change(s)${skipped ? `; skipped ${skipped} because the page order changed since the rewrite` : ''}. Check the flags, at both widths.`, 'ok');
+  lastProposals = null; $('#proposals').innerHTML = '';
+  update();
+}
