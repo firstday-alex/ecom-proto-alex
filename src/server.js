@@ -1,12 +1,22 @@
 import express from 'express';
 import path from 'node:path';
-import { config, ROOT } from './config.js';
+import { config, ROOT, envReport, envFile, hasShopify, hasClientCredentials } from './config.js';
 import { getDb } from './db/index.js';
 import { recordVerified } from './harvest/verified.js';
 import { seed } from './harvest/seed.js';
 import { installAuth } from './auth.js';
 import { api } from './routes/api.js';
 import { preview } from './routes/preview.js';
+
+// Startup report: which settings were found (names only — values are never printed).
+if (!envReport.found) console.log(`No .env file found at ${envFile} — copy .env.example to .env.`);
+else if (envReport.rtf) console.log(`.env at ${envFile} was saved as rich text (RTF) and cannot be read. Re-save it as plain text (TextEdit: Format → Make Plain Text).`);
+else {
+  const set = envReport.keys.filter((k) => !envReport.empty.includes(k));
+  console.log(`Settings read from ${envFile}: ${set.join(', ') || '(none with values)'}${envReport.empty.length ? `  · empty: ${envReport.empty.join(', ')}` : ''}`);
+  if (envReport.overriddenByShell.length) console.log(`  Note: ${envReport.overriddenByShell.join(', ')} also set in your shell; the shell value wins.`);
+}
+console.log(hasShopify() ? `Shopify: ${hasClientCredentials() ? 'client ID + secret' : 'static token'} for ${config.shop} (read-only)` : 'Shopify: not configured — previews use cached harvests only.');
 
 const db = getDb();
 if (!db.prepare('SELECT COUNT(*) n FROM templates').get().n) seed();
