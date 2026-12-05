@@ -7,7 +7,7 @@ import { renderableTypes } from '../render/registry.js';
 
 export const api = express.Router();
 
-api.get('/status', (_req, res) => res.json({ shopifyConfigured: hasShopify(), readOnly: true }));
+api.get('/status', (_req, res) => res.json({ shopifyConfigured: hasShopify(), readOnly: true, renderableTypes: renderableTypes() }));
 
 api.get('/templates', (_req, res) => {
   const db = getDb();

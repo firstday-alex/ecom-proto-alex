@@ -12,6 +12,14 @@
     <label class="lbl">Source template</label>
     <select id="tpl"></select>
     <div id="tplmeta" class="muted small"></div>
+    <div class="row"><button id="harvestBtn" class="btn small-btn">Load live from Shopify</button></div>
+    <div id="harvestMsg" class="msg"></div>
+    <label class="lbl">Add a page or product</label>
+    <form id="addForm" class="row">
+      <input id="addUrl" placeholder="https://firstday.com/pages/… or /products/…?view=…" required>
+      <button class="btn small-btn" type="submit">Add</button>
+    </form>
+    <div class="muted small">Any firstday.com page/product URL. The template is fetched once (read-only) and cached.</div>
     <label class="lbl">Sections (page order)</label>
     <ol id="sections" class="sections"></ol>
   </aside>
