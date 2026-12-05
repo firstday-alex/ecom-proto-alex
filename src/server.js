@@ -20,8 +20,17 @@ installAuth(app);
 app.use('/api', api);
 app.use('/preview', preview);
 app.use(express.static(path.join(ROOT, 'public')));
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   console.log(`\nModule preview is running (Shopify access is read-only).`);
   console.log(`  Open in your browser:  http://localhost:${config.port}`);
   console.log(`  Leave this window open while you use it. Press Ctrl+C here to stop.\n`);
+});
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`\nPort ${config.port} is already in use — the app is probably already running in another Terminal window.`);
+    console.error(`  Use that one (http://localhost:${config.port}), or stop it with:  lsof -ti :${config.port} | xargs kill`);
+    console.error(`  Or run this copy on another port:  PORT=3001 npm start\n`);
+    process.exit(1);
+  }
+  throw e;
 });
