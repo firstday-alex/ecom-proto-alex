@@ -50,7 +50,11 @@ async function init() {
   window.addEventListener('resize', fit);
   new ResizeObserver(fit).observe($('#frameWrap'));
   fillVariants(); fit();
-  if (comp.items.length) { await Promise.all([...new Set(comp.items.map((i) => i.template_path))].map(sections)); update(); }
+  if (comp.items.length) {
+    const errs = (await Promise.allSettled([...new Set(comp.items.map((i) => i.template_path))].map((t) => sections(t)))).filter((x) => x.status === 'rejected');
+    if (errs.length) msg($('#tplMsg'), errs[0].reason.message, 'err');
+    update();
+  }
   else renderList();
   fillAddSec();
 }
@@ -108,6 +112,7 @@ async function openEntry(e) {
   try {
     const r = await post('/api/live/open', { url: e.url, templatePath: e.templatePath });
     secCache[r.templatePath] = { loaded: true, fetched_at: r.fetched_at, url: r.url, sections: r.sections };
+    comp.sources = { ...(comp.sources || {}), [r.templatePath]: r.url };
     comp.items = r.sections.filter((s) => s.live).map((s) => ({ template_path: r.templatePath, instance_id: s.instance_id, edits: [] }));
     comp.title = short(r.templatePath) + ' prototype'; $('#title').value = comp.title;
     msg($('#tplMsg'), `Showing all ${comp.items.length} sections of ${short(r.templatePath)} in live order.`, 'ok');
@@ -132,8 +137,21 @@ async function showAll() {
 async function sections(t, force) {
   if (secCache[t] && !force) return secCache[t];
   let r = await j('/api/live/sections?t=' + encodeURIComponent(t));
-  if (!r.loaded || force) r = await post('/api/live/load', { template_path: t, force: Boolean(force) });
-  secCache[t] = r; return r;
+  try {
+    if (!r.loaded || force) r = await post('/api/live/load', { template_path: t, force: Boolean(force) });
+  } catch (e) {
+    if (!/not registered/.test(e.message)) throw e;
+    // The server forgot this template (free hosting wipes its cache on restart/redeploy): re-read the page it came from.
+    const src = comp.sources?.[t] || (t.includes('#') ? '/pages/' + t.split('#')[1] : null);
+    if (!src) throw new Error(`The server restarted and no longer knows ${short(t)}. Open it again from the list on the left; your edits stay in this browser.`);
+    const o = await post('/api/live/open', { url: src, templatePath: t.split('#')[0] });
+    if (o.templatePath !== t) comp.items.forEach((i) => { if (i.template_path === t) i.template_path = o.templatePath; });
+    r = { loaded: true, fetched_at: o.fetched_at, url: o.url, sections: o.sections };
+    secCache[o.templatePath] = r;
+  }
+  secCache[t] = r;
+  if (r.url) { comp.sources = comp.sources || {}; comp.sources[t] = r.url; saveDraft(); }
+  return r;
 }
 const secMeta = (t, id) => secCache[t]?.sections.find((s) => s.instance_id === id) || {};
 const label = (t, id) => { const m = secMeta(t, id); return m.name || human(id); };
