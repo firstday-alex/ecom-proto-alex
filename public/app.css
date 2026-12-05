@@ -85,3 +85,22 @@ iframe{border:0;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15);display:blo
 .prop label input{width:auto;margin-top:2px}.prop s{color:#8a94a3}
 .prop .bad{color:#b42318;font-weight:600}.prop .long{color:#9a5b00}
 .comp li.selm{border-color:#2f6fed;background:#f3f6ff}
+.imgs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:4px}
+.imgc{border:1px solid #dfe3ea;border-radius:8px;padding:6px;font-size:11px;background:#fff}
+.imgc.ed{border-color:#e0a100;background:#fffaf0}
+.imgc img{width:100%;height:90px;object-fit:contain;background:#f4f6f9;border-radius:4px;display:block}
+.imgc .alt{color:#5b6573;margin:4px 0;max-height:30px;overflow:hidden}
+.imgc .row{gap:4px}
+.picker{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:50;display:flex;align-items:center;justify-content:center}
+.picker[hidden]{display:none}
+.pk-box{background:#fff;border-radius:12px;width:min(980px,94vw);max-height:90vh;display:flex;flex-direction:column;padding:16px;gap:8px;overflow:hidden}
+.pk-head{display:flex;gap:12px;align-items:center}.pk-head span{flex:1}
+.pk-cur{display:flex;gap:10px;align-items:center}.pk-cur img{width:72px;height:72px;object-fit:contain;background:#f4f6f9;border-radius:6px}
+#pkQ,#pkUrl{width:100%;padding:8px;border:1px solid #cfd5df;border-radius:8px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;overflow:auto;min-height:200px}
+.pk-grid .it{border:1px solid #dfe3ea;border-radius:8px;padding:6px;cursor:pointer;font-size:11px}
+.pk-grid .it:hover{border-color:#2f6fed;background:#f3f6ff}
+.pk-grid img{width:100%;height:120px;object-fit:contain;background:#f4f6f9;border-radius:4px}
+.pk-grid .t{font-weight:600;margin-top:4px}.pk-grid .a{color:#5b6573;max-height:44px;overflow:hidden}
+.ratio{display:inline-block;font-size:10px;padding:1px 5px;border-radius:6px;background:#e7f6ec;color:#17643a}.ratio.off{background:#fff1e0;color:#8a4b00}
+.iflag{display:flex;gap:8px;align-items:center;margin:6px 0}.iflag img{width:48px;height:48px;object-fit:contain;background:#f4f6f9;border-radius:4px}

@@ -46,6 +46,12 @@ async function init() {
   j('/api/ai/status').then((a) => { aiOn = a.configured; $('#rwBtn').hidden = !aiOn; $('#aiNote').textContent = aiOn ? `Uses ${a.model}; roughly $0.10–0.50 per full-page rewrite, billed to the API key on the server.` : 'Claude API key not set on the server (ANTHROPIC_API_KEY), so use a Claude chat below. Same rules and checks.'; if (!aiOn) $('#manualBox').open = true; }).catch(() => {});
   $('#edText').oninput = onType; $('#edApply').onclick = applyEdit; $('#edRevert').onclick = revertEdit;
   $('#edImg').onkeydown = (e) => { if (e.key === 'Enter') applyEdit(); };
+  $('#edPick').onclick = () => { if (pick?.kind === 'img') openPicker({ n: pick.n, k: pick.k, original: pick.original, current: $('#edImg').value || pick.original, alt: '', w: pick.w, h: pick.h }); };
+  $('#pkClose').onclick = closePicker; $('#picker').onclick = (e) => { if (e.target.id === 'picker') closePicker(); };
+  document.querySelectorAll('#pkTabs button').forEach((b) => b.onclick = () => { pkTab = b.dataset.t; renderPicker(); });
+  $('#pkQ').oninput = renderPicker;
+  $('#pkUseUrl').onclick = () => { const u = $('#pkUrl').value.trim(); if (/^https:\/\//.test(u)) choosePicked(u); else $('#pkNote').textContent = 'Use a full https:// image link.'; };
+  $('#pkFile').onchange = uploadPicked;
   window.addEventListener('message', onFrameMessage);
   window.addEventListener('resize', fit);
   new ResizeObserver(fit).observe($('#frameWrap'));
@@ -249,7 +255,7 @@ function onFrameMessage(e) {
 function openEditor(m) {
   const item = comp.items[m.n]; if (!item) return;
   const ex = (item.edits || []).find((e) => e.kind === m.kind && e.k === m.k);
-  pick = { n: m.n, k: m.k, kind: m.kind, original: ex ? ex.original : (m.kind === 'img' ? m.src : m.text) };
+  pick = { n: m.n, k: m.k, kind: m.kind, w: m.w, h: m.h, original: ex ? ex.original : (m.kind === 'img' ? m.src : m.text) };
   $('#edEmpty').hidden = true; $('#edBox').hidden = false; showPane('edit');
   const an = analysis[m.n];
   $('#edApply').disabled = Boolean(an && an.role === 'social proof' && m.kind === 'text');
@@ -397,6 +403,14 @@ function renderModule() {
   $('#modFields').innerHTML = groups.length ? groups.map(([slot, us]) => `<div class="fgroup"><div class="lbl2">${SLOT_LABEL[slot]}${slot === 'heading' && us.length > 1 ? ' <span class="muted">(parts read as one headline)</span>' : ''}</div>${us.map((u) => `
       <div class="field ${u.edited ? 'ed' : ''}">${u.accent ? '<span class="acc">accent</span>' : ''}<textarea data-k="${u.k}" rows="${Math.min(6, Math.max(1, Math.ceil(u.text.length / 38)))}" ${locked ? 'readonly' : ''} title="Live: ${esc(u.original)}">${esc(u.text)}</textarea>${u.edited ? `<button class="rv" data-k="${u.k}" title="Revert to live: ${esc(u.original)}">↺</button>` : ''}</div>`).join('')}</div>`).join('')
     : `<div class="muted small">No editable text in this section's HTML${a.counts?.units === 0 ? ' (its content is loaded by script)' : ''}.</div>`;
+  if (a.videos) $('#modFields').insertAdjacentHTML('beforeend', `<div class="muted small" style="margin-top:8px">This module also plays ${a.videos > 1 ? a.videos + ' videos' : 'a video'}. Videos can't be swapped yet; an image listed below may be the video's hidden poster frame, so if a swap doesn't show, that's why.</div>`);
+  if (a.images?.length) {
+    $('#modFields').insertAdjacentHTML('beforeend', `<div class="fgroup"><div class="lbl2">Images (${a.images.length})</div><div class="imgs">${a.images.map((i) => `
+      <div class="imgc ${i.edited ? 'ed' : ''}"><img src="${esc(abs(i.src))}" alt="" loading="lazy"><div class="alt" title="${esc(i.alt)}">${esc(i.alt || i.original.split('?')[0].split('/').pop())}</div>
+      <div class="row"><button class="btn small-btn" data-img="${i.k}">Replace…</button>${i.edited ? `<button class="btn small-btn" data-imgrv="${i.k}" title="Back to the live image">↺</button>` : ''}</div></div>`).join('')}</div></div>`);
+    $('#modFields').querySelectorAll('[data-img]').forEach((b) => b.onclick = () => { const i = a.images.find((x) => x.k === Number(b.dataset.img)); openPicker({ n: selN, k: i.k, original: i.original, current: i.src, alt: i.alt, w: i.w, h: i.h }); });
+    $('#modFields').querySelectorAll('[data-imgrv]').forEach((b) => b.onclick = () => { setImgEdit(selN, Number(b.dataset.imgrv), null, null); update(); });
+  }
   $('#modRewrite').hidden = !a.rewritable;
   const orig = new Map(groups.flatMap(([, us]) => us.map((u) => [u.k, u.original])));
   $('#modFields').querySelectorAll('textarea').forEach((ta) => {
@@ -439,16 +453,22 @@ async function checkAnswer() {
 
 function showProposals(r) {
   lastProposals = r;
-  const total = r.proposals.reduce((a, p) => a + p.edits.length, 0);
-  msg($('#rwMsg'), `${total} proposed change(s) across ${r.proposals.length} module(s).${r.usage ? ` Cost ≈ $${r.usage.est_cost_usd} (${r.usage.input_tokens} in / ${r.usage.output_tokens} out tokens).` : ''} Nothing is applied until you click Apply.`, 'ok');
+  const total = r.proposals.reduce((a, p) => a + p.edits.length, 0), iflags = r.proposals.reduce((a, p) => a + (p.image_flags?.length || 0), 0);
+  msg($('#rwMsg'), `${total} proposed change(s) across ${r.proposals.length} module(s)${iflags ? `, ${iflags} image(s) that may not fit the brief` : ''}.${r.usage ? ` Cost ≈ $${r.usage.est_cost_usd} (${r.usage.input_tokens} in / ${r.usage.output_tokens} out tokens).` : ''} Nothing is applied until you click Apply.`, 'ok');
   $('#proposals').innerHTML = (r.page_summary ? `<div class="prop"><h5>New page story</h5>${esc(r.page_summary)}</div>` : '') +
     (r.warnings?.length ? `<div class="prop bad">${r.warnings.map(esc).join('<br>')}</div>` : '') +
     r.proposals.map((p, pi) => `<div class="prop"><h5>${p.n + 1}. ${esc(label(comp.items[p.n]?.template_path || '', p.instance_id))} <span class="role">${esc(p.role)}</span></h5>
       <div class="np">${esc(p.new_purpose)}</div>${p.notes ? `<div class="muted">${esc(p.notes)}</div>` : ''}
+      ${(p.image_flags || []).map((f) => `<div class="iflag"><img src="${esc(abs(f.src))}" alt=""><span class="bad" style="flex:1">Image may not fit: ${esc(f.reason)}</span><button class="btn small-btn" data-pn="${p.n}" data-fk="${f.k}">Replace…</button></div>`).join('')}
       ${p.edits.map((e, ei) => `<label><input type="checkbox" data-p="${pi}" data-e="${ei}" ${e.unsourced.length ? '' : 'checked'}><span><b>${esc(SLOT_LABEL[e.slot] || e.slot)}</b>: <s>${esc(e.current)}</s><br>${esc(e.text)}
         ${e.unsourced.length ? `<br><span class="bad">Not in live copy or brief: ${esc(e.unsourced.join(', '))}. Verify before using.</span>` : ''}${e.longer ? `<br><span class="long">${e.longer}% of the original length, may overflow</span>` : ''}</span></label>`).join('') || '<div class="muted">No changes proposed.</div>'}</div>`).join('') +
     (total ? '<div class="row"><button id="applyProps" class="btn small-btn primary">Apply selected</button><button id="clearProps" class="btn small-btn">Discard</button></div>' : '');
   const ap = $('#applyProps'); if (ap) ap.onclick = applyProposals;
+  $('#proposals').querySelectorAll('[data-fk]').forEach((b) => b.onclick = () => {
+    const p = r.proposals.find((x) => x.n === Number(b.dataset.pn)), f = p.image_flags.find((x) => x.k === Number(b.dataset.fk));
+    const m = analysis[p.n]?.images?.find((i) => i.k === f.k) || {};
+    openPicker({ n: p.n, k: f.k, original: m.original || f.src, current: m.src || f.src, alt: f.alt, w: m.w, h: m.h });
+  });
   const cp = $('#clearProps'); if (cp) cp.onclick = () => { lastProposals = null; $('#proposals').innerHTML = ''; msg($('#rwMsg'), ''); };
 }
 
@@ -464,4 +484,76 @@ function applyProposals() {
   msg($('#rwMsg'), `Applied ${applied} change(s)${skipped ? `; skipped ${skipped} because the page order changed since the rewrite` : ''}. Check the flags, at both widths.`, 'ok');
   lastProposals = null; $('#proposals').innerHTML = '';
   update();
+}
+
+// ---- image picker ----
+let pkTarget = null, pkTab = 'products', pkLib = null;
+const abs = (u) => (String(u || '').startsWith('//') ? 'https:' + u : u);
+
+/** Upsert (or remove, when src is null/back to live) an image swap on item n. */
+function setImgEdit(n, k, original, src) {
+  const it = comp.items[n]; if (!it) return;
+  const prev = (it.edits || []).find((e) => e.kind === 'img' && e.k === k);
+  it.edits = (it.edits || []).filter((e) => !(e.kind === 'img' && e.k === k));
+  const orig = original || prev?.original;
+  if (src && orig && src !== orig) it.edits.push({ kind: 'img', k, original: orig, src });
+}
+
+async function openPicker(t) {
+  pkTarget = t;
+  $('#picker').hidden = false;
+  $('#pkCur').src = abs(t.current); $('#pkCurAlt').textContent = t.alt || t.current.split('?')[0].split('/').pop();
+  $('#pkInfo').textContent = `${t.n + 1}. ${label(comp.items[t.n].template_path, comp.items[t.n].instance_id)} · image #${t.k}${t.w && t.h ? ` · live box ${t.w}×${t.h}px, pick a similar shape; the box won't resize` : ''}`;
+  renderPicker();
+  if (!pkLib) {
+    $('#pkNote').textContent = 'Loading images…';
+    try { pkLib = await j('/api/images'); } catch (e) { pkLib = { products: [], site: [], productsNote: e.message }; }
+    renderPicker();
+  }
+}
+function closePicker() { $('#picker').hidden = true; pkTarget = null; }
+
+function ratioBadge(w, h) {
+  const t = pkTarget; if (!t?.w || !t?.h || !w || !h) return '';
+  const d = Math.abs(Math.log((w / h) / (t.w / t.h)));
+  return d < 0.08 ? '<span class="ratio">same shape</span>' : `<span class="ratio off">${w > h * 1.15 ? 'wider' : h > w * 1.15 ? 'taller' : 'different shape'}, will be cropped or letterboxed</span>`;
+}
+
+function renderPicker() {
+  if (!pkTarget) return;
+  document.querySelectorAll('#pkTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === pkTab));
+  const grid = pkTab === 'products' || pkTab === 'site';
+  $('#pkQ').hidden = !grid; $('#pkGrid').hidden = !grid; $('#pkLink').hidden = pkTab !== 'link'; $('#pkUpload').hidden = pkTab !== 'upload';
+  if (!grid) { $('#pkNote').textContent = ''; return; }
+  if (!pkLib) { $('#pkGrid').innerHTML = ''; return; }
+  const list = pkTab === 'products' ? pkLib.products : pkLib.site;
+  const words = $('#pkQ').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = list.filter((i) => { const hay = `${i.alt} ${i.product || ''} ${i.from || ''} ${i.src.split('?')[0].split('/').pop()}`.toLowerCase(); return words.every((w) => hay.includes(w)); });
+  $('#pkNote').textContent = pkTab === 'products'
+    ? (pkLib.productsNote || `${hits.length} of ${list.length} product images (from Shopify, read-only). Search matches the image descriptions.`)
+    : `${hits.length} of ${list.length} images from the firstday.com pages opened in this app. Open more pages to add theirs.`;
+  $('#pkGrid').innerHTML = hits.slice(0, 120).map((i, x) => `<div class="it" data-x="${x}" title="${esc(i.alt)}"><img src="${esc(abs(i.src))}" loading="lazy" alt=""><div class="t">${esc(i.product || i.from || '')}</div>${ratioBadge(i.w, i.h)}<div class="a">${esc(i.alt)}</div></div>`).join('') || '<div class="muted">No images match.</div>';
+  $('#pkGrid').querySelectorAll('.it').forEach((el) => el.onclick = () => choosePicked(abs(hits[Number(el.dataset.x)].src)));
+}
+
+function choosePicked(src) {
+  const t = pkTarget; if (!t) return;
+  // The same picture often appears twice in a module (desktop + mobile copies): swap every copy together.
+  const base = (u) => abs(u).split('?')[0].replace(/_\d+x\d*(?=\.\w+$)/, '');
+  const twins = (analysis[t.n]?.images || []).filter((i) => i.k !== t.k && base(i.original) === base(t.original));
+  setImgEdit(t.n, t.k, t.original, src);
+  twins.forEach((i) => setImgEdit(t.n, i.k, i.original, src));
+  closePicker(); closeEditor(); update();
+  if (selN === t.n) setTimeout(renderModule, 50);
+}
+
+async function uploadPicked(ev) {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const data = c.toDataURL('image/jpeg', 0.85);
+  if (data.length > 1.5e6) { $('#pkNote').textContent = 'That image is too large to keep in the browser even after shrinking. Try a smaller file.'; return; }
+  choosePicked(data);
 }

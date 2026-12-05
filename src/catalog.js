@@ -12,7 +12,7 @@ import { STOREFRONT } from './storefront/live.js';
 const PREVIEWABLE = ['index', 'page', 'product', 'collection'];
 const FALLBACK_PRODUCT = 'kids-enrichment-vitamin';
 
-async function allPages(doc, pick, q = query) {
+export async function allPages(doc, pick, q = query) {
   const out = []; let after = null;
   for (let i = 0; i < 40; i++) {
     const d = await q(doc, { after });

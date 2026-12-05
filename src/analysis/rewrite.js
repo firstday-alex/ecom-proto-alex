@@ -8,6 +8,7 @@ import { getLiveSection, loadLive } from '../storefront/live.js';
 import { applyEdits, parseHtml, textUnits, norm } from '../storefront/dom.js';
 import { inferRole, NO_REWRITE, numbersIn } from './modules.js';
 import { secOf } from '../render/compose.js';
+import { sectionImages } from '../images.js';
 
 export const MODEL = process.env.REWRITE_MODEL || 'claude-opus-5-5';
 export const aiConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY);
@@ -23,10 +24,12 @@ export async function analyseComposition(comp, { db = getDb() } = {}) {
     if (!live) return { n, instance_id: item.instance_id, template_path: item.template_path, name: meta.name || null, ok: false, error: 'not on the live page' };
     const a = inferRole({ instance_id: item.instance_id, type: meta.type, html: live.html, index: n });
     const current = new Map(textUnits(parseHtml(applyEdits(live.html, item.edits || []).html)).map((u) => [u.k, u.text]));
+    const imgEdits = new Map((item.edits || []).filter((e) => e.kind === 'img').map((e) => [e.k, e]));
+    const images = sectionImages(live.html).map((i) => ({ ...i, original: i.src, src: imgEdits.get(i.k)?.src || i.src, edited: imgEdits.has(i.k) }));
     const slots = Object.fromEntries(SLOT_ORDER.map((s) => [s, a.slots[s].map((u) => ({ ...u, original: u.text, text: current.get(u.k) ?? u.text, edited: (current.get(u.k) ?? u.text) !== u.text }))]));
     return {
       n, ok: true, instance_id: item.instance_id, template_path: item.template_path, name: meta.name || null, type: meta.type || null, requested_purpose: item.purpose || null,
-      role: a.role, purpose: a.purpose, evidence: a.evidence, confidence: a.confidence, counts: a.counts, slots,
+      role: a.role, purpose: a.purpose, evidence: a.evidence, confidence: a.confidence, counts: a.counts, slots, images, videos: (live.html.match(/<video[\s>]/gi) || []).length,
       rewritable: !NO_REWRITE.has(a.role) && SLOT_ORDER.some((s) => a.slots[s].length),
       note: NO_REWRITE.has(a.role) ? (a.role === 'social proof' ? 'Customer/expert words: never rewritten.' : 'Functional or code section: not rewritten.') : null,
     };
@@ -60,18 +63,20 @@ Rules:
 - Keep footnote and legal marks (*, †, ‡, ®, ™) attached to any claim you keep.
 - CTAs must match the offer the brief describes.
 - Plain text only: no markdown, no HTML, no emoji unless the original unit has one.
-- Write in First Day's voice: warm, parent-to-parent, clear, confident, never fear-mongering.`;
+- Write in First Day's voice: warm, parent-to-parent, clear, confident, never fear-mongering.
+- Images are listed with their alt text and file name. You cannot change images, but list in image_flags any image whose content likely contradicts the brief (for example a discount, product or audience the new page does not have), with a short reason. Judge only from the alt text and file name; do not guess beyond them.`;
 
 /** The user message: brief + modules (only rewritable ones), as JSON the model can index by n and k. */
 export function buildUserPrompt(brief, modules) {
   const payload = modules.filter((m) => m.ok && m.rewritable).map((m) => ({
     n: m.n, role: m.role, current_purpose: m.purpose, requested_purpose: m.requested_purpose || undefined,
     units: SLOT_ORDER.flatMap((s) => m.slots[s].map((u) => ({ k: u.k, slot: s, accent: u.accent || undefined, text: u.text }))).slice(0, MAX_UNITS_PER_MODULE),
+    images: (m.images || []).slice(0, 12).map((i) => ({ k: i.k, alt: i.alt || undefined, file: i.src.split('?')[0].split('/').pop() })),
   }));
   const kept = modules.filter((m) => m.ok && !m.rewritable).map((m) => `${m.n}: ${m.role}`);
   return `BRIEF FOR THE NEW PAGE:\n${brief}\n\nMODULES (in page order). Rewrite their units for the brief:\n${JSON.stringify(payload, null, 1)}\n\n` +
     (kept.length ? `These modules stay as they are (reviews, functional or code sections) — do not reference them as rewritten: ${kept.join('; ')}\n\n` : '') +
-    'Return JSON matching the schema: a one-paragraph page_summary of the new page story, then one entry per module you were given (same n), with new_purpose, edits (k + text) and notes.';
+    'Return JSON matching the schema: a one-paragraph page_summary of the new page story, then one entry per module you were given (same n), with new_purpose, edits (k + text), notes and image_flags (k + reason, or an empty list).';
 }
 
 export const OUTPUT_SCHEMA = {
@@ -79,10 +84,11 @@ export const OUTPUT_SCHEMA = {
   properties: {
     page_summary: { type: 'string' },
     modules: { type: 'array', items: {
-      type: 'object', additionalProperties: false, required: ['n', 'new_purpose', 'edits', 'notes'],
+      type: 'object', additionalProperties: false, required: ['n', 'new_purpose', 'edits', 'notes', 'image_flags'],
       properties: {
         n: { type: 'integer' }, new_purpose: { type: 'string' }, notes: { type: 'string' },
         edits: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['k', 'text'], properties: { k: { type: 'integer' }, text: { type: 'string' } } } },
+        image_flags: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['k', 'reason'], properties: { k: { type: 'integer' }, reason: { type: 'string' } } } },
       },
     } },
   },
@@ -108,7 +114,9 @@ export function validateAnswer(answer, modules, numbers) {
       const ratio = text.length / Math.max(1, u.original.length);
       edits.push({ k: e.k, slot: u.slot, original: u.original, current: u.text, text, unsourced, longer: ratio > 1.35 ? Math.round(ratio * 100) : null });
     }
-    proposals.push({ n: m.n, instance_id: m.instance_id, role: m.role, new_purpose: String(pm.new_purpose || ''), notes: String(pm.notes || ''), edits });
+    const imgs = new Map((m.images || []).map((i) => [i.k, i]));
+    const image_flags = (pm.image_flags || []).filter((f) => imgs.has(f.k)).map((f) => ({ k: f.k, reason: String(f.reason || ''), src: imgs.get(f.k).src, alt: imgs.get(f.k).alt }));
+    proposals.push({ n: m.n, instance_id: m.instance_id, role: m.role, new_purpose: String(pm.new_purpose || ''), notes: String(pm.notes || ''), edits, image_flags });
   }
   return { proposals, warnings };
 }

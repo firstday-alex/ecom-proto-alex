@@ -64,6 +64,10 @@ export async function renderComposition(comp, { mode = 'app', db = getDb() } = {
       const un = numbersIn(e.text).filter((x) => !sourced.has(x));
       if (un.length) flags.push({ level: 'warn', rule: 'unsourced-number', n, k: e.k, instance_id: item.instance_id, message: `${name || item.instance_id}: ${un.join(', ')} does not appear in the live copy or the brief. Verify the claim before using it.` });
     }
+    for (const e of applied.filter((x) => x.kind === 'img')) {
+      if (String(e.src).startsWith('data:')) flags.push({ level: 'info', rule: 'local-image', n, k: e.k, instance_id: item.instance_id, message: `${name || item.instance_id}: image #${e.k} is an upload kept in this browser only (preview). Add it to Shopify Files before building the real page.` });
+      else if (!/^https:\/\/(cdn\.shopify\.com|([\w-]+\.)?firstday\.com)\//.test(e.src)) flags.push({ level: 'warn', rule: 'external-image', n, k: e.k, instance_id: item.instance_id, message: `${name || item.instance_id}: image #${e.k} comes from outside Shopify/firstday.com. Check you have the rights to use it, and add it to Shopify Files before building.` });
+    }
     const shownType = type || typeHint(live.css_class) || '?';
     const slotNotes = [
       `live render of <code>${esc(pages.get(item.template_path).url)}</code>, read ${esc(live.fetched_at.slice(0, 16).replace('T', ' '))} UTC`,

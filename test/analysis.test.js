@@ -57,3 +57,17 @@ test('buildUserPrompt only offers rewritable modules; pasted answers tolerate fe
   assert.deepEqual(parsePastedAnswer('Here:\n```json\n{"page_summary":"a","modules":[]}\n```'), { page_summary: 'a', modules: [] });
   assert.throws(() => parsePastedAnswer('no json'));
 });
+
+import { sectionImages, imgKey } from '../src/images.js';
+
+test('sectionImages lists images in picker order with alt and size; imgKey ignores size suffixes and hosts', () => {
+  const imgs = sectionImages('<div><img src="//firstday.com/cdn/shop/files/a.webp?v=1&width=800" alt="Kid with lunch" width="800" height="600"><img src="data:image/gif;base64,x"><img data-src="https://cdn.shopify.com/s/files/1/0028/0533/4131/files/b_400x.png"></div>');
+  assert.deepEqual(imgs.map((i) => [i.k, i.alt, i.w]), [[0, 'Kid with lunch', 800], [2, '', null]]);
+  assert.equal(imgKey('//firstday.com/cdn/shop/files/b.png?v=2'), imgKey('https://cdn.shopify.com/s/files/1/0028/0533/4131/files/b_400x.png'));
+});
+
+test('validateAnswer keeps image flags only for real images of the module', () => {
+  const mods = [{ ...MODS[0], images: [{ k: 0, src: 'https://x/a.webp', alt: '52% off' }] }];
+  const { proposals } = validateAnswer({ modules: [{ n: 0, new_purpose: '', notes: '', edits: [], image_flags: [{ k: 0, reason: 'shows a discount' }, { k: 5, reason: 'x' }] }] }, mods, new Set());
+  assert.deepEqual(proposals[0].image_flags.map((f) => [f.k, f.reason, f.alt]), [[0, 'shows a discount', '52% off']]);
+});

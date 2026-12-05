@@ -69,3 +69,11 @@ export const PRODUCTS_LIST = `query ProductsList($after: String) {
 export const COLLECTIONS_LIST = `query CollectionsList($after: String) {
   collections(first: 250, after: $after) { nodes { handle title templateSuffix } pageInfo { hasNextPage endCursor } }
 }`;
+
+// Product images (read_products): the replacement-image library, searchable by alt text.
+export const PRODUCT_IMAGES = `query ProductImages($after: String) {
+  products(first: 50, after: $after, query: "status:active") {
+    nodes { title handle media(first: 20) { nodes { ... on MediaImage { image { url altText width height } } } } }
+    pageInfo { hasNextPage endCursor }
+  }
+}`;

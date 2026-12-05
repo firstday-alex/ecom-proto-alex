@@ -42,6 +42,11 @@ api.post('/harvest', express.json(), async (req, res) => {
 import { loadLive, liveSectionList, getLivePage, openEntry, basePath } from '../storefront/live.js';
 import { renderComposition, secOf } from '../render/compose.js';
 import { ensureTemplates } from '../storefront/live.js';
+import { imageLibrary } from '../images.js';
+
+api.get('/images', async (req, res) => {
+  try { res.json(await imageLibrary({ force: req.query.refresh === '1' })); } catch (e) { res.status(500).json({ error: e.message }); }
+});
 import { getCatalog, buildCatalog } from '../catalog.js';
 
 // Every previewable template/page (Admin theme template list + public sitemap), cached.

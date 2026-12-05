@@ -113,3 +113,9 @@ CREATE TABLE IF NOT EXISTS catalog (
   fetched_at TEXT NOT NULL,
   sources    TEXT NOT NULL                -- e.g. "admin+sitemap" or "sitemap"
 );
+
+CREATE TABLE IF NOT EXISTS image_library (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  json       TEXT NOT NULL,
+  fetched_at TEXT NOT NULL
+);
