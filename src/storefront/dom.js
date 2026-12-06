@@ -1,7 +1,7 @@
 // HTML helpers for live-rendered sections: cleaning, the editable-text walk, and applying edits.
 // The text walk here MUST match WALK_JS (the in-browser copy used by the click-to-edit script):
 // same skipped tags, same "non-whitespace text node" rule, same <mp-edit> handling.
-import { parse } from 'node-html-parser';
+import { parse, TextNode } from 'node-html-parser';
 import { esc } from '../content/richtext.js';
 
 export const SKIP_TAGS = ['script', 'style', 'noscript', 'template', 'svg', 'iframe', 'textarea', 'select', 'option', 'head', 'title'];
@@ -77,8 +77,10 @@ export function applyEdits(html, edits = []) {
     const el = parse(`<mp-edit data-k="${e.k}">${esc(e.text)}</mp-edit>`).firstChild;
     const parent = u.node.parentNode;
     parent.exchangeChild(u.node, el);
-    if (lead) el.insertAdjacentHTML('beforebegin', lead);
-    if (trail) el.insertAdjacentHTML('afterend', trail);
+    // Keep the spaces around the original text (insertAdjacentHTML drops whitespace-only strings).
+    const at = parent.childNodes.indexOf(el);
+    if (trail) parent.childNodes.splice(at + 1, 0, new TextNode(trail, parent));
+    if (lead) parent.childNodes.splice(at, 0, new TextNode(lead, parent));
     applied.push(e);
   }
   return { html: root.toString(), applied, stale };

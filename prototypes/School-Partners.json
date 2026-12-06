@@ -1,0 +1,346 @@
+{
+  "title": "School Partners (from healthcare-professionals)",
+  "brief": "School Partners page (firstday.com/pages/school-partners) where schools, PTAs and PTOs learn about the First Day School Partnerships Program and apply. Goal: raise money for your school while building healthy habits.\nHow it works: apply, get your school's link and ready-to-share kit, families shop and your school earns.\nWhat schools get: a share of sales, ready-made flyers and email/social copy, simple tracking and payouts.\nWe're launching the school fundraising pilot from January - May 2027 with about 25 school partners; this page is the self-serve sign-up as the program scales.\nSections: hero with an Apply now button; how it works; what schools get; short FAQ; apply button. No form on the site: the Apply button goes to an external application link.\nDo not state a percentage, payout amount, payout schedule, eligibility rule or term that is not written here.\n",
+  "sources": {
+    "templates/page.affiliate-health-professi.json": "https://firstday.com/pages/healthcare-professionals",
+    "templates/page.rivo-loyalty-landing-page.json": "https://firstday.com/pages/loyalty-program"
+  },
+  "items": [
+    {
+      "template_path": "templates/page.affiliate-health-professi.json",
+      "instance_id": "temp_replo_hero_VBDKjx",
+      "edits": [
+        {
+          "kind": "img",
+          "k": 1,
+          "original": "//firstday.com/cdn/shop/files/girl-vitamin-stack-ugc.jpg?v=1792785023&width=1000",
+          "src": "https://cdn.shopify.com/s/files/1/0028/0533/4131/files/kde_2_-_Lifestyle_Image_-_Kids_Multi_result.webp?v=1785441565"
+        },
+        {
+          "kind": "img",
+          "k": 2,
+          "original": "//firstday.com/cdn/shop/files/girl-vitamin-stack-ugc.jpg?v=1792785023&width=800",
+          "src": "https://cdn.shopify.com/s/files/1/0028/0533/4131/files/kde_2_-_Lifestyle_Image_-_Kids_Multi_result.webp?v=1785441565"
+        },
+        {
+          "kind": "text",
+          "k": 0,
+          "original": "Join the",
+          "text": "Join our"
+        },
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "First Day Care Collective",
+          "text": "School Partnerships Program"
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "The First Day Care Collective is a community of pediatricians, dietitians, nutritionists, and healthcare and wellness professionals committed to helping families build healthier habits at every stage of life. Together, we’re helping families make more informed decisions about nutrition by sharing thoughtfully formulated, science-backed, Bio-Matched™ vitamins made for every age and stage.",
+          "text": "The First Day School Partnerships Program helps schools, PTAs and PTOs raise money for their school while building healthy habits. Apply, get your school’s own link and a ready-to-share kit, then share it with your families. When families shop First Day’s Bio-Matched™ vitamins through your link, your school earns a share of sales."
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "By joining, you’ll gain access to exclusive product benefits, educational and marketing resources, early access to select launches and campaigns, and commission opportunities, all while helping the families and communities you serve discover better everyday nutrition.",
+          "text": "Everything you need is included: ready-made flyers plus email and social copy to share with your families, along with simple tracking and payouts, so raising money for your school fits easily into everyday family routines."
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "The First Day Care Collective is a community of pediatricians, dietitians, nutritionists, and healthcare and wellness professionals committed to helping families build healthier habits at every stage of life. Together, we’re helping families make more informed decisions about nutrition by sharing thoughtfully formulated, science-backed, Bio-Matched™ vitamins made for every age and stage.",
+          "text": "The First Day School Partnerships Program helps schools, PTAs and PTOs raise money for their school while building healthy habits. Apply, get your school’s own link and a ready-to-share kit, then share it with your families. When families shop First Day’s Bio-Matched™ vitamins through your link, your school earns a share of sales."
+        },
+        {
+          "kind": "text",
+          "k": 8,
+          "original": "By joining, you’ll gain access to exclusive product benefits, educational and marketing resources, early access to select launches and campaigns, and commission opportunities, all while helping the families and communities you serve discover better everyday nutrition.",
+          "text": "Everything you need is included: ready-made flyers plus email and social copy to share with your families, along with simple tracking and payouts, so raising money for your school fits easily into everyday family routines."
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "Join Now",
+          "text": "Apply Now"
+        },
+        {
+          "kind": "text",
+          "k": 9,
+          "original": "Join Now",
+          "text": "Apply Now"
+        }
+      ],
+      "purpose": "Introduces the School Partnerships Program and points schools to Apply Now."
+    },
+    {
+      "template_path": "templates/page.affiliate-health-professi.json",
+      "instance_id": "timeline_section_xEh6J9",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "Tell us about yourself, your practice, and the community you serve.",
+          "text": "Tell us about your school, PTA or PTO and the families you serve."
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "02. Get Approved.",
+          "text": "02. Get Your Kit"
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "Once approved, you'll receive access to your First Day Care Collective partner resources",
+          "text": "Receive your school’s own link plus a ready-to-share kit of flyers and email and social copy."
+        },
+        {
+          "kind": "text",
+          "k": 5,
+          "original": "03. Share First Day",
+          "text": "03. Families Shop"
+        },
+        {
+          "kind": "text",
+          "k": 6,
+          "original": "Receive your personalized link and share First Day with the families and communities who trust your recommendations.",
+          "text": "Share your kit and link with your school community so families can shop First Day straight from your school’s link."
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "04. Earn Commission",
+          "text": "04. Your School Earns"
+        },
+        {
+          "kind": "text",
+          "k": 8,
+          "original": "Earn commission on qualifying purchases made through your personalized link.",
+          "text": "Your school earns a share of sales made through your link, with simple tracking and payouts."
+        }
+      ],
+      "purpose": "Shows the four steps from applying to earning, as the brief describes."
+    },
+    {
+      "template_path": "templates/page.affiliate-health-professi.json",
+      "instance_id": "pbfcm_info_cards_iP4GRr",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 0,
+          "original": "Why Join the First Day Care Collective?",
+          "text": "What Your School Gets as a Partner"
+        },
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "Discover the benefits.",
+          "text": "Built to make it easy."
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "Monetize",
+          "text": "Raise Money"
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "Earn commission on every qualifying sale",
+          "text": "Earn a share of sales from your link"
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "Replenish",
+          "text": "Ready-Made Kit"
+        },
+        {
+          "kind": "text",
+          "k": 5,
+          "original": "Receive monthly First Day product restocks",
+          "text": "Flyers plus email and social copy, ready to share"
+        },
+        {
+          "kind": "text",
+          "k": 6,
+          "original": "Personalization",
+          "text": "Your School’s Link"
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "Get a personalized discount link for your audience & community",
+          "text": "Get your school’s own link to share with families & your community"
+        },
+        {
+          "kind": "text",
+          "k": 8,
+          "original": "Access",
+          "text": "Tracking & Payouts"
+        },
+        {
+          "kind": "text",
+          "k": 9,
+          "original": "Receive early access to new products, launches, and select campaigns",
+          "text": "Simple tracking and payouts, so you can see what your school has raised"
+        },
+        {
+          "kind": "text",
+          "k": 10,
+          "original": "Education",
+          "text": "Healthy Habits"
+        },
+        {
+          "kind": "text",
+          "k": 11,
+          "original": "Access creative resources, product education, and content inspiration",
+          "text": "Support healthier everyday routines for the families at your school"
+        }
+      ],
+      "purpose": "Lists what a school gets from the program."
+    },
+    {
+      "template_path": "templates/page.rivo-loyalty-landing-page.json",
+      "instance_id": "faq_HnmGJn",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 5,
+          "original": "Check out all the ways to earn points",
+          "text": "Learn more"
+        },
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "How do I join First Day Rewards?",
+          "text": "Who can apply?"
+        },
+        {
+          "kind": "text",
+          "k": 2,
+          "original": "Simply sign up to create your account and start earning rewards!",
+          "text": "Schools, PTAs and PTOs can apply to the First Day School Partnerships Program."
+        },
+        {
+          "kind": "text",
+          "k": 3,
+          "original": "How do I earn points?",
+          "text": "How does our school raise money?"
+        },
+        {
+          "kind": "text",
+          "k": 4,
+          "original": "Earn points making purchases, buying bundles, and more!",
+          "text": "Your school earns a share of sales made through your link."
+        },
+        {
+          "kind": "text",
+          "k": 7,
+          "original": "How do I redeem my points?",
+          "text": "What do we get after we apply?"
+        },
+        {
+          "kind": "text",
+          "k": 8,
+          "original": "Log in and head to your Loyalty page to redeem your points for rewards. You can also use your points directly at checkout.",
+          "text": "Your school’s own link plus a ready-to-share kit with flyers and email and social copy."
+        },
+        {
+          "kind": "text",
+          "k": 9,
+          "original": "Where can I see my points balance?",
+          "text": "Do we have to create our own materials?"
+        },
+        {
+          "kind": "text",
+          "k": 10,
+          "original": "Log in to your account! Your points balance will be highlighted at the top of the page.",
+          "text": "No. Ready-made flyers and email and social copy are included in your kit."
+        },
+        {
+          "kind": "text",
+          "k": 11,
+          "original": "Do my points expire?",
+          "text": "How do we track what we’ve raised?"
+        },
+        {
+          "kind": "text",
+          "k": 12,
+          "original": "Points will expire after 6 months if there isn't any account activity.",
+          "text": "You get simple tracking and payouts for sales made through your link."
+        },
+        {
+          "kind": "text",
+          "k": 13,
+          "original": "Do my rewards expire?",
+          "text": "When does the program start?"
+        },
+        {
+          "kind": "text",
+          "k": 14,
+          "original": "Rewards will not expire once they are activated in the account.",
+          "text": "Our pilot runs January - May 2027 with about 25 school partners."
+        },
+        {
+          "kind": "text",
+          "k": 15,
+          "original": "What happens to my points if I return a purchase?",
+          "text": "Do families have to do anything special?"
+        },
+        {
+          "kind": "text",
+          "k": 16,
+          "original": "If you return a purchase, the points you earned for that purchase will be deducted from your account.",
+          "text": "Just shop First Day through your school’s link. That’s how their purchases count toward your school."
+        },
+        {
+          "kind": "text",
+          "k": 17,
+          "original": "When do I get my birthday gift?",
+          "text": "Why partner with First Day?"
+        },
+        {
+          "kind": "text",
+          "k": 18,
+          "original": "On your birthday! The only instance in which birthday points will be delayed until next year is if your birthday is within 1 day from the day you entered it.",
+          "text": "It’s a simple way to raise money for your school while helping families build healthy habits."
+        },
+        {
+          "kind": "text",
+          "k": 19,
+          "original": "I forgot to use my points at Checkout, can I apply them retroactively?",
+          "text": "How do we apply?"
+        },
+        {
+          "kind": "text",
+          "k": 20,
+          "original": "No, unfortunately points cannot be redeemed on an order after the purchase has been completed.",
+          "text": "Click Apply Now to start your school’s application."
+        }
+      ],
+      "purpose": "Answers the questions a school or PTA asks before applying."
+    },
+    {
+      "template_path": "templates/page.affiliate-health-professi.json",
+      "instance_id": "rich_text_C6jqfK",
+      "edits": [
+        {
+          "kind": "text",
+          "k": 0,
+          "original": "Ready to Join the First Day Care Collective?",
+          "text": "Ready to Raise Money for Your School?"
+        },
+        {
+          "kind": "text",
+          "k": 1,
+          "original": "Join a community of healthcare professionals helping families make better nutrition a part of everyday life.",
+          "text": "Apply today and start raising money for your school while helping families build healthy habits."
+        }
+      ],
+      "purpose": "Closes the page with one clear Apply Now."
+    }
+  ],
+  "format": "module-preview/prototype@1"
+}

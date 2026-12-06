@@ -164,3 +164,10 @@ test('ensureTemplates: a server that forgot a template restores it from the prot
   await ensureTemplates({ items: [{ template_path: 'templates/page.unknown.json' }] }, { db, fetchImpl }); // no source: left to report as unavailable
   assert.equal(hits, 1);
 });
+
+test('applyEdits keeps the space between a replaced headline part and the next element', async () => {
+  const { applyEdits } = await import('../src/storefront/dom.js');
+  const html = '<h1>Join the \n<span class="hl">First Day Care Collective</span>\n</h1>';
+  const r = applyEdits(html, [{ kind: 'text', k: 0, original: 'Join the', text: 'Join our' }]);
+  assert.match(r.html, /<mp-edit data-k="0">Join our<\/mp-edit> \n<span/);
+});
