@@ -42,7 +42,11 @@ api.post('/harvest', express.json(), async (req, res) => {
 import { loadLive, liveSectionList, getLivePage, openEntry, basePath } from '../storefront/live.js';
 import { renderComposition, secOf } from '../render/compose.js';
 import { ensureTemplates } from '../storefront/live.js';
-import { imageLibrary } from '../images.js';
+import { imageLibrary, filesImages } from '../images.js';
+
+api.get('/images/files', async (req, res) => {
+  try { res.json(await filesImages({ force: req.query.refresh === '1' })); } catch (e) { res.status(500).json({ error: e.message }); }
+});
 
 api.get('/images', async (req, res) => {
   try { res.json(await imageLibrary({ force: req.query.refresh === '1' })); } catch (e) { res.status(500).json({ error: e.message }); }

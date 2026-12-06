@@ -50,6 +50,7 @@ async function init() {
   $('#pkClose').onclick = closePicker; $('#picker').onclick = (e) => { if (e.target.id === 'picker') closePicker(); };
   document.querySelectorAll('#pkTabs button').forEach((b) => b.onclick = () => { pkTab = b.dataset.t; renderPicker(); });
   $('#pkQ').oninput = renderPicker;
+  $('#pkRefresh').onclick = () => loadFiles(true);
   $('#pkUseUrl').onclick = () => { const u = $('#pkUrl').value.trim(); if (/^https:\/\//.test(u)) choosePicked(u); else $('#pkNote').textContent = 'Use a full https:// image link.'; };
   $('#pkFile').onchange = uploadPicked;
   window.addEventListener('message', onFrameMessage);
@@ -487,7 +488,7 @@ function applyProposals() {
 }
 
 // ---- image picker ----
-let pkTarget = null, pkTab = 'products', pkLib = null;
+let pkTarget = null, pkTab = 'files', pkLib = null, pkFiles = null, pkFilesLoading = false;
 const abs = (u) => (String(u || '').startsWith('//') ? 'https:' + u : u);
 
 /** Upsert (or remove, when src is null/back to live) an image swap on item n. */
@@ -522,17 +523,21 @@ function ratioBadge(w, h) {
 function renderPicker() {
   if (!pkTarget) return;
   document.querySelectorAll('#pkTabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === pkTab));
-  const grid = pkTab === 'products' || pkTab === 'site';
+  const grid = pkTab === 'products' || pkTab === 'site' || pkTab === 'files';
+  $('#pkRefresh').hidden = pkTab !== 'files';
+  if (pkTab === 'files' && !pkFiles && !pkFilesLoading) loadFiles(false);
   $('#pkQ').hidden = !grid; $('#pkGrid').hidden = !grid; $('#pkLink').hidden = pkTab !== 'link'; $('#pkUpload').hidden = pkTab !== 'upload';
   if (!grid) { $('#pkNote').textContent = ''; return; }
-  if (!pkLib) { $('#pkGrid').innerHTML = ''; return; }
-  const list = pkTab === 'products' ? pkLib.products : pkLib.site;
+  if (pkTab === 'files' ? !pkFiles : !pkLib) { $('#pkGrid').innerHTML = ''; if (pkTab === 'files') $('#pkNote').textContent = 'Reading the Shopify Files list (read-only; the first time can take a minute)…'; return; }
+  const list = pkTab === 'files' ? pkFiles.images : pkTab === 'products' ? pkLib.products : pkLib.site;
   const words = $('#pkQ').value.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = list.filter((i) => { const hay = `${i.alt} ${i.product || ''} ${i.from || ''} ${i.src.split('?')[0].split('/').pop()}`.toLowerCase(); return words.every((w) => hay.includes(w)); });
-  $('#pkNote').textContent = pkTab === 'products'
+  const hits = list.filter((i) => { const hay = `${i.alt} ${i.product || ''} ${i.from || ''} ${i.file || ''} ${i.src.split('?')[0].split('/').pop()}`.toLowerCase().replace(/[_-]+/g, ' '); return words.every((w) => hay.includes(w)); });
+  $('#pkNote').textContent = pkTab === 'files'
+    ? (pkFiles.note || `${hits.length} of ${list.length} images in Shopify Files${pkFiles.fetched_at ? ` (list read ${pkFiles.fetched_at.slice(0, 16).replace('T', ' ')} UTC)` : ''}. Search matches alt text and file names; newest first.`)
+    : pkTab === 'products'
     ? (pkLib.productsNote || `${hits.length} of ${list.length} product images (from Shopify, read-only). Search matches the image descriptions.`)
     : `${hits.length} of ${list.length} images from the firstday.com pages opened in this app. Open more pages to add theirs.`;
-  $('#pkGrid').innerHTML = hits.slice(0, 120).map((i, x) => `<div class="it" data-x="${x}" title="${esc(i.alt)}"><img src="${esc(abs(i.src))}" loading="lazy" alt=""><div class="t">${esc(i.product || i.from || '')}</div>${ratioBadge(i.w, i.h)}<div class="a">${esc(i.alt)}</div></div>`).join('') || '<div class="muted">No images match.</div>';
+  $('#pkGrid').innerHTML = hits.slice(0, 120).map((i, x) => `<div class="it" data-x="${x}" title="${esc(i.alt)}"><img src="${esc(abs(i.src))}" loading="lazy" alt=""><div class="t">${esc(i.product || i.from || i.file || '')}</div>${i.created ? `<div class="muted">${esc(i.created)}</div>` : ''}${ratioBadge(i.w, i.h)}<div class="a">${esc(i.alt)}</div></div>`).join('') || '<div class="muted">No images match.</div>';
   $('#pkGrid').querySelectorAll('.it').forEach((el) => el.onclick = () => choosePicked(abs(hits[Number(el.dataset.x)].src)));
 }
 
@@ -556,4 +561,11 @@ async function uploadPicked(ev) {
   const data = c.toDataURL('image/jpeg', 0.85);
   if (data.length > 1.5e6) { $('#pkNote').textContent = 'That image is too large to keep in the browser even after shrinking. Try a smaller file.'; return; }
   choosePicked(data);
+}
+
+async function loadFiles(force) {
+  pkFilesLoading = true; if (force) pkFiles = null; renderPicker();
+  try { pkFiles = await j('/api/images/files' + (force ? '?refresh=1' : '')); }
+  catch (e) { pkFiles = { images: [], note: 'Could not read Shopify Files: ' + e.message }; }
+  pkFilesLoading = false; renderPicker();
 }

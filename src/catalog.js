@@ -12,10 +12,14 @@ import { STOREFRONT } from './storefront/live.js';
 const PREVIEWABLE = ['index', 'page', 'product', 'collection'];
 const FALLBACK_PRODUCT = 'kids-enrichment-vitamin';
 
-export async function allPages(doc, pick, q = query) {
+export async function allPages(doc, pick, q = query, { maxPages = 40 } = {}) {
   const out = []; let after = null;
-  for (let i = 0; i < 40; i++) {
-    const d = await q(doc, { after });
+  for (let i = 0; i < maxPages; i++) {
+    let d;
+    for (let tries = 0; ; tries++) { // back off when Shopify's rate limit is hit
+      try { d = await q(doc, { after }); break; }
+      catch (e) { if (tries >= 5 || !/throttl|HTTP 429/i.test(e.message)) throw e; await new Promise((r) => setTimeout(r, 2000 * (tries + 1))); }
+    }
     const conn = pick(d);
     out.push(...conn.nodes);
     if (!conn.pageInfo.hasNextPage) break;

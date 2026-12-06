@@ -77,3 +77,12 @@ export const PRODUCT_IMAGES = `query ProductImages($after: String) {
     pageInfo { hasNextPage endCursor }
   }
 }`;
+
+// Every image in Shopify Files (needs read_files, read_themes or read_images; this app has read_themes). Shopify's own
+// search matches file names but not alt text, so the list is cached and searched in the app.
+export const FILES_IMAGES = `query FilesImages($after: String) {
+  files(first: 250, after: $after, query: "media_type:IMAGE status:READY", sortKey: CREATED_AT, reverse: true) {
+    nodes { ... on MediaImage { alt createdAt image { url width height } } }
+    pageInfo { hasNextPage endCursor }
+  }
+}`;

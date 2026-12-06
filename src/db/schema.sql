@@ -119,3 +119,9 @@ CREATE TABLE IF NOT EXISTS image_library (
   json       TEXT NOT NULL,
   fetched_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS files_library (
+  id         INTEGER PRIMARY KEY CHECK (id = 1),
+  json       TEXT NOT NULL,
+  fetched_at TEXT NOT NULL
+);

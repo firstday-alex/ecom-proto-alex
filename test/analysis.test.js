@@ -71,3 +71,20 @@ test('validateAnswer keeps image flags only for real images of the module', () =
   const { proposals } = validateAnswer({ modules: [{ n: 0, new_purpose: '', notes: '', edits: [], image_flags: [{ k: 0, reason: 'shows a discount' }, { k: 5, reason: 'x' }] }] }, mods, new Set());
   assert.deepEqual(proposals[0].image_flags.map((f) => [f.k, f.reason, f.alt]), [[0, 'shows a discount', '52% off']]);
 });
+
+test('filesImages reads every page of Shopify Files once, keeps alt + file name, then serves the cache', async () => {
+  const { filesImages } = await import('../src/images.js');
+  const { openDb } = await import('../src/db/index.js');
+  const db = openDb(':memory:');
+  const calls = [];
+  const q = async (doc, vars) => {
+    calls.push(vars.after);
+    assert.match(doc, /media_type:IMAGE/); assert.doesNotMatch(doc, /mutation/);
+    if (!vars.after) return { files: { nodes: [{ alt: 'Kids lunch flat-lay', createdAt: '2026-12-01T00:00:00Z', image: { url: 'https://cdn.shopify.com/s/files/1/0028/0533/4131/files/KDE_Hero%202.png?v=1', width: 800, height: 800 } }, {}], pageInfo: { hasNextPage: true, endCursor: 'c1' } } };
+    return { files: { nodes: [{ alt: '', createdAt: '2025-01-01T00:00:00Z', image: { url: 'https://cdn.shopify.com/s/files/1/x/files/b.webp', width: 10, height: 20 } }], pageInfo: { hasNextPage: false, endCursor: null } } };
+  };
+  const r = await filesImages({ db, q });
+  assert.deepEqual(r.images.map((i) => [i.file, i.alt, i.created]), [['KDE_Hero 2.png', 'Kids lunch flat-lay', '2026-12-01'], ['b.webp', '', '2025-01-01']]);
+  assert.deepEqual(calls, [null, 'c1']);
+  await filesImages({ db, q: async () => { throw new Error('should use cache'); } });
+});
